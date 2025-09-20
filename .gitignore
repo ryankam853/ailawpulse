@@ -101,3 +101,13 @@ test-results/
 # Temporary files
 *.tmp
 *.temp
+
+# API Keys and sensitive information
+*api*key*
+*secret*
+*password*
+*token*
+*.env.local
+*.env.production
+grok*.txt
+*credentials*
