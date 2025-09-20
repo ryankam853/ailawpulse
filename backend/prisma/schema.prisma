@@ -1,0 +1,696 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                              String                   @id @default(uuid())
+  username                        String                   @unique
+  password                        String
+  name                            String
+  email                           String?                  @unique
+  role                            Role                     @default(USER)
+  createdAt                       DateTime                 @default(now())
+  updatedAt                       DateTime                 @updatedAt
+  isLawyer                        Boolean                  @default(false)
+  lawyerId                        String?                  @unique
+  commissionRate                  Float?
+  birthDate                       DateTime?
+  contactAddress                  String?
+  phoneNumbers                    String[]
+  idNumber                        String?
+  idType                          String?
+  createdCases                    Case[]                   @relation("CaseCreatedBy")
+  cases                           Case[]
+  updatedCases                    Case[]                   @relation("CaseUpdatedBy")
+  caseNotes                       CaseNote[]
+  createdClients                  Client[]                 @relation("ClientCreatedBy")
+  updatedClients                  Client[]                 @relation("ClientUpdatedBy")
+  uploadedDocuments               Document[]               @relation("UserUploadedDocuments")
+  createdFinancialRecords         FinancialRecord[]        @relation("FinancialRecordCreatedBy")
+  financialRecords                FinancialRecord[]        @relation("FinancialRecordLawyer")
+  updatedFinancialRecords         FinancialRecord[]        @relation("FinancialRecordUpdatedBy")
+  createdIntermediaries           Intermediary[]           @relation("IntermediaryCreatedBy")
+  updatedIntermediaries           Intermediary[]           @relation("IntermediaryUpdatedBy")
+  createdMeetings                 Meeting[]                @relation("UserCreatedMeetings")
+  messages                        Message[]
+  approvedMonthlyFunds            MonthlyFund[]            @relation("MonthlyFundApprovedBy")
+  calculatedMonthlyFunds          MonthlyFund[]            @relation("MonthlyFundCalculatedBy")
+  createdMonthlyFunds             MonthlyFund[]            @relation("MonthlyFundCreatedBy")
+  updatedMonthlyFunds             MonthlyFund[]            @relation("MonthlyFundUpdatedBy")
+  approvedOperationalFundExpenses OperationalFundExpense[] @relation("OperationalFundExpenseApprovedBy")
+  createdOperationalFundExpenses  OperationalFundExpense[] @relation("OperationalFundExpenseCreatedBy")
+  updatedOperationalFundExpenses  OperationalFundExpense[] @relation("OperationalFundExpenseUpdatedBy")
+  createdReserves                 Reserve[]                @relation("ReserveCreatedBy")
+  updatedReserves                 Reserve[]                @relation("ReserveUpdatedBy")
+  schedulesAssigned               Schedule[]               @relation("ScheduleAssignedTo")
+  schedulesCreated                Schedule[]               @relation("ScheduleCreatedBy")
+  tasks                           Task[]
+  activityLogs                    UserActivityLog[]
+  createdPaymentInstallments      PaymentInstallment[]     @relation("PaymentInstallmentCreatedBy")
+  updatedPaymentInstallments      PaymentInstallment[]     @relation("PaymentInstallmentUpdatedBy")
+  createdSystemConfigs            SystemConfig[]           @relation("SystemConfigCreatedBy")
+  updatedSystemConfigs            SystemConfig[]           @relation("SystemConfigUpdatedBy")
+  workLogs                        WorkLog[]
+  coCases                         Case[]                   @relation("CaseCoLawyers")
+  meetingParticipations           Meeting[]                @relation("MeetingParticipants")
+  scheduleParticipants            Schedule[]               @relation("ScheduleParticipants")
+}
+
+model Client {
+  id               String            @id @default(uuid())
+  name             String
+  gender           String
+  address          String?
+  email            String?
+  phone            String
+  bankAccount      String?
+  wechatId         String?
+  idNumber         String            @unique
+  birthDate        DateTime
+  source           String
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  memberNumber     Int               @unique @default(autoincrement())
+  createdById      String?
+  updatedById      String?
+  wechatQrCode     String?
+  cases            Case[]
+  createdBy        User?             @relation("ClientCreatedBy", fields: [createdById], references: [id])
+  updatedBy        User?             @relation("ClientUpdatedBy", fields: [updatedById], references: [id])
+  documents        Document[]
+  financialRecords FinancialRecord[]
+  reserves         Reserve[]
+  schedules        Schedule[]
+}
+
+model Case {
+  id                            String            @id @default(uuid())
+  name                          String
+  caseNumber                    String            @unique
+  fileNumber                    String
+  status                        CaseStatus        @default(ACTIVE)
+  type                          CaseType
+  lawyerId                      String
+  clientId                      String
+  createdAt                     DateTime          @default(now())
+  updatedAt                     DateTime          @updatedAt
+  actualEndDate                 DateTime?
+  court                         String?
+  description                   String?
+  expectedEndDate               DateTime?
+  judge                         String?
+  paidAmount                    Float?
+  priority                      CasePriority      @default(MEDIUM)
+  source                        CaseSource        @default(WALK_IN)
+  startDate                     DateTime
+  totalFee                      Float?
+  opposingParty                 String?
+  isOpposingPartyExistingClient Boolean           @default(false)
+  externalLawyers               String[]
+  createdById                   String?
+  updatedById                   String?
+  intermediaryId                String?
+  client                        Client            @relation(fields: [clientId], references: [id])
+  createdBy                     User?             @relation("CaseCreatedBy", fields: [createdById], references: [id])
+  intermediary                  Intermediary?     @relation(fields: [intermediaryId], references: [id])
+  lawyer                        User              @relation(fields: [lawyerId], references: [id])
+  updatedBy                     User?             @relation("CaseUpdatedBy", fields: [updatedById], references: [id])
+  notes                         CaseNote[]
+  documents                     Document[]
+  financialRecords              FinancialRecord[]
+  meetings                      Meeting[]
+  reserves                      Reserve[]
+  schedules                     Schedule[]
+  tasks                         Task[]
+  workLogs                      WorkLog[]
+  coLawyers                     User[]            @relation("CaseCoLawyers")
+}
+
+model CaseNote {
+  id        String   @id @default(uuid())
+  content   String
+  caseId    String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  case      Case     @relation(fields: [caseId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Task {
+  id           String       @id @default(uuid())
+  title        String
+  description  String?
+  dueDate      DateTime
+  status       TaskStatus   @default(PENDING)
+  caseId       String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  assignedToId String
+  priority     TaskPriority @default(MEDIUM)
+  assignedTo   User         @relation(fields: [assignedToId], references: [id])
+  case         Case?        @relation(fields: [caseId], references: [id])
+}
+
+model Document {
+  id           String   @id @default(uuid())
+  type         String
+  caseId       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  description  String?
+  fileName     String
+  filePath     String
+  fileSize     Int
+  fileType     String
+  title        String
+  uploadedById String
+  clientId     String?
+  case         Case?    @relation(fields: [caseId], references: [id])
+  client       Client?  @relation(fields: [clientId], references: [id])
+  uploadedBy   User     @relation("UserUploadedDocuments", fields: [uploadedById], references: [id])
+}
+
+model Meeting {
+  id           String   @id @default(uuid())
+  title        String
+  caseId       String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  createdById  String
+  description  String
+  duration     Int
+  meetingDate  DateTime
+  type         String
+  case         Case     @relation(fields: [caseId], references: [id])
+  createdBy    User     @relation("UserCreatedMeetings", fields: [createdById], references: [id])
+  participants User[]   @relation("MeetingParticipants")
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model FinancialRecord {
+  id                String               @id @default(uuid())
+  type              FinancialType
+  amount            Float
+  description       String
+  date              DateTime
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  caseId            String?
+  clientId          String?
+  commissionAmount  Float?
+  commissionRate    Float?
+  intermediaryId    String?
+  isCommission      Boolean              @default(false)
+  lawyerId          String?
+  sourceRecordId    String?
+  isFromReserve     Boolean              @default(false)
+  reserveId         String?
+  createdById       String?
+  updatedById       String?
+  hasInstallments   Boolean              @default(false)
+  case              Case?                @relation(fields: [caseId], references: [id])
+  client            Client?              @relation(fields: [clientId], references: [id])
+  createdBy         User?                @relation("FinancialRecordCreatedBy", fields: [createdById], references: [id])
+  intermediary      Intermediary?        @relation(fields: [intermediaryId], references: [id])
+  lawyer            User?                @relation("FinancialRecordLawyer", fields: [lawyerId], references: [id])
+  reserve           Reserve?             @relation("ReserveExpenses", fields: [reserveId], references: [id])
+  sourceRecord      FinancialRecord?     @relation("CommissionSource", fields: [sourceRecordId], references: [id])
+  commissionRecords FinancialRecord[]    @relation("CommissionSource")
+  updatedBy         User?                @relation("FinancialRecordUpdatedBy", fields: [updatedById], references: [id])
+  installments      PaymentInstallment[]
+}
+
+model Intermediary {
+  id               String            @id @default(uuid())
+  name             String
+  phone            String?
+  email            String?
+  bankAccount      String?
+  bankName         String?
+  commissionRate   Float
+  isActive         Boolean           @default(true)
+  notes            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  createdById      String?
+  updatedById      String?
+  cases            Case[]
+  financialRecords FinancialRecord[]
+  createdBy        User?             @relation("IntermediaryCreatedBy", fields: [createdById], references: [id])
+  updatedBy        User?             @relation("IntermediaryUpdatedBy", fields: [updatedById], references: [id])
+}
+
+model Shareholder {
+  id           String   @id @default(uuid())
+  name         String
+  investment   Float
+  usedAmount   Float    @default(0)
+  dividendRate Float
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Announcement {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WorkLog {
+  id        String   @id @default(uuid())
+  content   String
+  workDate  DateTime
+  hours     Float
+  type      String
+  caseId    String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  title     String
+  case      Case     @relation(fields: [caseId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("work_logs")
+}
+
+model Schedule {
+  id               String           @id @default(uuid())
+  title            String
+  description      String?
+  startTime        DateTime
+  endTime          DateTime
+  location         String?
+  type             ScheduleType     @default(GENERAL)
+  status           ScheduleStatus   @default(SCHEDULED)
+  isAllDay         Boolean          @default(false)
+  isRecurring      Boolean          @default(false)
+  recurringPattern String?
+  priority         SchedulePriority @default(MEDIUM)
+  reminder         Int?
+  caseId           String?
+  clientId         String?
+  createdById      String
+  assignedToId     String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  assignedTo       User?            @relation("ScheduleAssignedTo", fields: [assignedToId], references: [id])
+  case             Case?            @relation(fields: [caseId], references: [id])
+  client           Client?          @relation(fields: [clientId], references: [id])
+  createdBy        User             @relation("ScheduleCreatedBy", fields: [createdById], references: [id])
+  participants     User[]           @relation("ScheduleParticipants")
+}
+
+model Reserve {
+  id             String               @id @default(uuid())
+  caseId         String
+  clientId       String
+  initialAmount  Float
+  currentAmount  Float
+  usedAmount     Float                @default(0)
+  status         ReserveStatus        @default(ACTIVE)
+  description    String?
+  receivedDate   DateTime
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  createdById    String?
+  updatedById    String?
+  notes          String?
+  returnedAmount Float                @default(0)
+  returnedDate   DateTime?
+  expenses       FinancialRecord[]    @relation("ReserveExpenses")
+  case           Case                 @relation(fields: [caseId], references: [id])
+  client         Client               @relation(fields: [clientId], references: [id])
+  createdBy      User?                @relation("ReserveCreatedBy", fields: [createdById], references: [id])
+  updatedBy      User?                @relation("ReserveUpdatedBy", fields: [updatedById], references: [id])
+  transactions   ReserveTransaction[]
+}
+
+model ReserveTransaction {
+  id              String                 @id @default(uuid())
+  reserveId       String
+  type            ReserveTransactionType
+  amount          Float
+  description     String
+  balanceBefore   Float
+  balanceAfter    Float
+  relatedRecordId String?
+  createdAt       DateTime               @default(now())
+  reserve         Reserve                @relation(fields: [reserveId], references: [id], onDelete: Cascade)
+}
+
+model MacauHoliday {
+  id          String      @id @default(uuid())
+  name        String
+  nameEn      String?
+  date        DateTime
+  type        HolidayType @default(GENERAL_PUBLIC)
+  isRecurring Boolean     @default(false)
+  description String?
+  year        Int
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model JudicialVacation {
+  id          String               @id @default(uuid())
+  name        String
+  nameEn      String?
+  startDate   DateTime
+  endDate     DateTime
+  type        JudicialVacationType @default(ANNUAL)
+  description String?
+  year        Int
+  isActive    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+}
+
+model MonthlyFund {
+  id                     String                   @id @default(uuid())
+  year                   Int
+  month                  Int
+  totalIncome            Float
+  rentAmount             Float
+  operationalFundAmount  Float
+  accumulatedFundBalance Float
+  rentPaid               Boolean                  @default(false)
+  rentPaidDate           DateTime?
+  rentPaidAmount         Float?
+  rentNotes              String?
+  isCalculated           Boolean                  @default(false)
+  calculatedAt           DateTime?
+  calculatedById         String?
+  isApproved             Boolean                  @default(false)
+  approvedAt             DateTime?
+  approvedById           String?
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+  createdById            String?
+  updatedById            String?
+  approvedBy             User?                    @relation("MonthlyFundApprovedBy", fields: [approvedById], references: [id])
+  calculatedBy           User?                    @relation("MonthlyFundCalculatedBy", fields: [calculatedById], references: [id])
+  createdBy              User?                    @relation("MonthlyFundCreatedBy", fields: [createdById], references: [id])
+  updatedBy              User?                    @relation("MonthlyFundUpdatedBy", fields: [updatedById], references: [id])
+  expenses               OperationalFundExpense[]
+
+  @@unique([year, month])
+}
+
+model OperationalFundExpense {
+  id            String              @id @default(uuid())
+  monthlyFundId String
+  amount        Float
+  description   String
+  category      FundExpenseCategory
+  expenseDate   DateTime
+  vendor        String?
+  receiptNumber String?
+  notes         String?
+  isApproved    Boolean             @default(false)
+  approvedAt    DateTime?
+  approvedById  String?
+  approvalNotes String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  createdById   String?
+  updatedById   String?
+  approvedBy    User?               @relation("OperationalFundExpenseApprovedBy", fields: [approvedById], references: [id])
+  createdBy     User?               @relation("OperationalFundExpenseCreatedBy", fields: [createdById], references: [id])
+  monthlyFund   MonthlyFund         @relation(fields: [monthlyFundId], references: [id])
+  updatedBy     User?               @relation("OperationalFundExpenseUpdatedBy", fields: [updatedById], references: [id])
+}
+
+model PaymentInstallment {
+  id                String          @id @default(uuid())
+  financialRecordId String
+  installmentNumber Int
+  amount            Float
+  dueDate           DateTime
+  paidDate          DateTime?
+  status            PaymentStatus   @default(PENDING)
+  note              String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  createdById       String?
+  updatedById       String?
+  createdBy         User?           @relation("PaymentInstallmentCreatedBy", fields: [createdById], references: [id])
+  financialRecord   FinancialRecord @relation(fields: [financialRecordId], references: [id], onDelete: Cascade)
+  updatedBy         User?           @relation("PaymentInstallmentUpdatedBy", fields: [updatedById], references: [id])
+
+  @@map("payment_installments")
+}
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  category    String
+  key         String
+  label       String
+  labelEn     String?
+  order       Int      @default(0)
+  isActive    Boolean  @default(true)
+  isDefault   Boolean  @default(false)
+  isSystem    Boolean  @default(false)
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String?
+  updatedById String?
+  createdBy   User?    @relation("SystemConfigCreatedBy", fields: [createdById], references: [id])
+  updatedBy   User?    @relation("SystemConfigUpdatedBy", fields: [updatedById], references: [id])
+
+  @@unique([category, key])
+  @@map("system_configs")
+}
+
+model UserActivityLog {
+  id           String    @id @default(uuid())
+  userId       String?
+  action       LogAction
+  module       LogModule
+  resourceId   String?
+  resourceType String?
+  description  String
+  ipAddress    String?
+  userAgent    String?
+  status       LogStatus
+  metadata     Json?
+  createdAt    DateTime  @default(now())
+  userSnapshot Json?
+  user         User?     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([module])
+  @@index([createdAt])
+  @@index([status])
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  USER
+}
+
+enum CaseStatus {
+  ACTIVE
+  ARCHIVED
+  CLOSED
+  PENDING
+  IN_PROGRESS
+  ON_HOLD
+}
+
+enum CaseType {
+  CIVIL
+  CRIMINAL
+  ADMINISTRATIVE
+  OTHER
+  CORPORATE
+  FAMILY
+  INTELLECTUAL_PROPERTY
+  LABOR
+}
+
+enum CasePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum CaseSource {
+  REFERRAL
+  WALK_IN
+  WEBSITE
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum FinancialType {
+  INCOME
+  EXPENSE
+}
+
+enum ReserveStatus {
+  ACTIVE
+  DEPLETED
+  RETURNED
+  CANCELLED
+}
+
+enum ReserveTransactionType {
+  DEPOSIT
+  EXPENSE
+  REFUND
+  ADJUSTMENT
+}
+
+enum ScheduleType {
+  GENERAL
+  MEETING
+  COURT_HEARING
+  CLIENT_CONSULTATION
+  DEADLINE
+  REMINDER
+  PERSONAL
+}
+
+enum ScheduleStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  POSTPONED
+}
+
+enum SchedulePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum HolidayType {
+  GENERAL_PUBLIC
+  MANDATORY
+  CIVIL_SERVANT_EXEMPT
+  CIVIL_SERVANT_MAKEUP
+}
+
+enum JudicialVacationType {
+  CHRISTMAS_NEW_YEAR
+  LUNAR_NEW_YEAR
+  EASTER
+  SUMMER
+  ANNUAL
+  SPECIAL
+}
+
+enum FundExpenseCategory {
+  EQUIPMENT
+  UTILITIES
+  SALARIES
+  OFFICE_SUPPLIES
+  PROFESSIONAL_SERVICES
+  MAINTENANCE
+  INSURANCE
+  TRAVEL
+  TRAINING
+  MARKETING
+  LEGAL_FEES
+  ACCOUNTING_FEES
+  RENT_DEPOSIT
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum LogAction {
+  LOGIN
+  LOGOUT
+  CREATE
+  UPDATE
+  DELETE
+  UPLOAD
+  DOWNLOAD
+  APPROVE
+  REJECT
+  PAYMENT
+  EXPORT
+  IMPORT
+  RESET_PASSWORD
+  CHANGE_ROLE
+  SYSTEM_CONFIG
+}
+
+enum LogModule {
+  AUTH
+  USER
+  CLIENT
+  CASE
+  TASK
+  DOCUMENT
+  MEETING
+  FINANCIAL
+  RESERVE
+  SCHEDULE
+  SYSTEM_CONFIG
+  MONTHLY_FUND
+  HOLIDAY
+  ANNOUNCEMENT
+  NOTIFICATION
+  INTERMEDIARY
+}
+
+enum LogStatus {
+  SUCCESS
+  FAILED
+  PENDING
+  CANCELLED
+}

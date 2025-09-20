@@ -1,0 +1,14 @@
+{
+  "devDependencies": {
+    "@types/lodash.debounce": "^4.0.9",
+    "cypress": "^14.5.1",
+    "eslint-plugin-import": "^2.31.0",
+    "prisma": "^6.11.1",
+    "typescript": "^5.8.3"
+  },
+  "dependencies": {
+    "@types/jsonwebtoken": "^9.0.9",
+    "jsonwebtoken": "^9.0.2",
+    "lodash.debounce": "^4.0.8"
+  }
+}

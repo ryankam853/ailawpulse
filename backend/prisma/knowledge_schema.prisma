@@ -1,0 +1,225 @@
+// 知識管理系統 - 知識分類表
+model KnowledgeCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  parentId    String?  // 支持層級分類
+  parent      KnowledgeCategory? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    KnowledgeCategory[] @relation("CategoryHierarchy")
+  level       Int      @default(1) // 分類層級
+  sortOrder   Int      @default(0) // 排序
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+  creator     User     @relation("KnowledgeCategoryCreatedBy", fields: [createdBy], references: [id])
+  updatedBy   String
+  updater     User     @relation("KnowledgeCategoryUpdatedBy", fields: [updatedBy], references: [id])
+  
+  // 關聯
+  documents   KnowledgeDocument[]
+  templates   KnowledgeTemplate[]
+  cases       KnowledgeCase[]
+  
+  @@map("knowledge_categories")
+}
+
+// 知識管理系統 - 知識文檔表
+model KnowledgeDocument {
+  id          String   @id @default(uuid())
+  title       String
+  content     String   // 文檔內容（富文本）
+  summary     String?  // 文檔摘要
+  categoryId  String
+  category    KnowledgeCategory @relation(fields: [categoryId], references: [id])
+  documentType DocumentType
+  filePath    String?  // 附件文件路徑
+  fileName    String?  // 附件文件名
+  fileSize    Int?     // 文件大小（字節）
+  mimeType    String?  // MIME類型
+  tags        KnowledgeTag[] @relation("DocumentTags")
+  versions    KnowledgeVersion[] @relation("DocumentVersions")
+  isPublished Boolean  @default(false)
+  isArchived  Boolean  @default(false)
+  viewCount   Int      @default(0)
+  downloadCount Int    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+  creator     User     @relation("KnowledgeDocumentCreatedBy", fields: [createdBy], references: [id])
+  updatedBy   String
+  updater     User     @relation("KnowledgeDocumentUpdatedBy", fields: [updatedBy], references: [id])
+  
+  @@map("knowledge_documents")
+}
+
+// 知識管理系統 - 文檔模板表
+model KnowledgeTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  content     String   // 模板內容
+  categoryId  String
+  category    KnowledgeCategory @relation(fields: [categoryId], references: [id])
+  templateType TemplateType
+  tags        KnowledgeTag[] @relation("TemplateTags")
+  isActive    Boolean  @default(true)
+  usageCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+  creator     User     @relation("KnowledgeTemplateCreatedBy", fields: [createdBy], references: [id])
+  updatedBy   String
+  updater     User     @relation("KnowledgeTemplateUpdatedBy", fields: [updatedBy], references: [id])
+  
+  @@map("knowledge_templates")
+}
+
+// 知識管理系統 - 案例庫表
+model KnowledgeCase {
+  id          String   @id @default(uuid())
+  title       String
+  caseNumber  String?  // 案件編號
+  description String?
+  content     String   // 案例詳細內容
+  categoryId  String
+  category    KnowledgeCategory @relation(fields: [categoryId], references: [id])
+  caseType    CaseType
+  difficulty  DifficultyLevel
+  outcome     String?  // 案件結果
+  lessonsLearned String? // 經驗教訓
+  tags        KnowledgeTag[] @relation("CaseTags")
+  isPublic    Boolean  @default(false)
+  viewCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+  creator     User     @relation("KnowledgeCaseCreatedBy", fields: [createdBy], references: [id])
+  updatedBy   String
+  updater     User     @relation("KnowledgeCaseUpdatedBy", fields: [updatedBy], references: [id])
+  
+  @@map("knowledge_cases")
+}
+
+// 知識管理系統 - 標籤系統表
+model KnowledgeTag {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  color       String?  // 標籤顏色
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+  creator     User     @relation("KnowledgeTagCreatedBy", fields: [createdBy], references: [id])
+  updatedBy   String
+  updater     User     @relation("KnowledgeTagUpdatedBy", fields: [updatedBy], references: [id])
+  
+  // 多對多關聯
+  documents   KnowledgeDocument[] @relation("DocumentTags")
+  templates   KnowledgeTemplate[] @relation("TemplateTags")
+  cases       KnowledgeCase[] @relation("CaseTags")
+  
+  @@map("knowledge_tags")
+}
+
+// 知識管理系統 - 版本控制表
+model KnowledgeVersion {
+  id          String   @id @default(uuid())
+  documentId  String
+  document    KnowledgeDocument @relation("DocumentVersions", fields: [documentId], references: [id])
+  version     String   // 版本號
+  content     String   // 版本內容
+  changeLog   String?  // 變更日誌
+  createdAt   DateTime @default(now())
+  createdBy   String
+  creator     User     @relation("KnowledgeVersionCreatedBy", fields: [createdBy], references: [id])
+  
+  @@map("knowledge_versions")
+}
+
+// 知識管理系統 - 搜索歷史表
+model KnowledgeSearchHistory {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation("KnowledgeSearchHistoryUser", fields: [userId], references: [id])
+  searchQuery String
+  searchType  SearchType
+  resultCount Int
+  createdAt   DateTime @default(now())
+  
+  @@map("knowledge_search_history")
+}
+
+// 知識管理系統 - 使用統計表
+model KnowledgeUsageStats {
+  id          String   @id @default(uuid())
+  documentId  String?
+  templateId  String?
+  caseId      String?
+  userId      String
+  user        User     @relation("KnowledgeUsageStatsUser", fields: [userId], references: [id])
+  action      UsageAction
+  timestamp   DateTime @default(now())
+  ipAddress   String?
+  userAgent   String?
+  
+  @@map("knowledge_usage_stats")
+}
+
+// 枚舉定義
+enum DocumentType {
+  LEGAL_DOCUMENT    // 法律文書
+  CONTRACT          // 合約模板
+  LITIGATION_DOC    // 訴訟文書
+  LEGAL_OPINION     // 法律意見書
+  CASE_ANALYSIS     // 案例分析
+  PROCEDURE_GUIDE   // 程序指南
+  RISK_ANALYSIS     // 風險分析
+  BEST_PRACTICE     // 最佳實踐
+  OTHER             // 其他
+}
+
+enum TemplateType {
+  CONTRACT_TEMPLATE     // 合約模板
+  LEGAL_LETTER         // 法律信函
+  COURT_DOCUMENT       // 法院文書
+  CLIENT_AGREEMENT     // 客戶協議
+  PROCEDURE_FORM       // 程序表格
+  OTHER                // 其他
+}
+
+enum CaseType {
+  CIVIL_CASE           // 民事案件
+  CRIMINAL_CASE        // 刑事案件
+  ADMINISTRATIVE_CASE  // 行政案件
+  COMMERCIAL_CASE      // 商事案件
+  LABOR_CASE           // 勞動案件
+  FAMILY_CASE          // 家事案件
+  INTELLECTUAL_PROPERTY // 知識產權案件
+  OTHER                // 其他
+}
+
+enum DifficultyLevel {
+  BEGINNER             // 初級
+  INTERMEDIATE         // 中級
+  ADVANCED             // 高級
+  EXPERT               // 專家級
+}
+
+enum SearchType {
+  DOCUMENT             // 文檔搜索
+  TEMPLATE             // 模板搜索
+  CASE                 // 案例搜索
+  TAG                  // 標籤搜索
+  FULL_TEXT            // 全文搜索
+}
+
+enum UsageAction {
+  VIEW                  // 查看
+  DOWNLOAD              // 下載
+  EDIT                  // 編輯
+  COPY                  // 複製
+  SHARE                 // 分享
+  PRINT                 // 打印
+}

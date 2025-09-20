@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>法律事務所管理系統 - 性能監控儀表板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .icon-performance { background: #e3f2fd; color: #1976d2; }
+        .icon-database { background: #f3e5f5; color: #7b1fa2; }
+        .icon-alerts { background: #fff3e0; color: #f57c00; }
+        .icon-health { background: #e8f5e8; color: #388e3c; }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            color: #718096;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .progress-bar {
+            background: #e2e8f0;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-good { background: #48bb78; }
+        .progress-warning { background: #ed8936; }
+        .progress-danger { background: #f56565; }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-healthy { background: #48bb78; }
+        .status-warning { background: #ed8936; }
+        .status-critical { background: #f56565; }
+
+        .alert-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 16px;
+        }
+
+        .alert-item {
+            padding: 12px;
+            background: #f7fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid #e2e8f0;
+        }
+
+        .alert-critical { border-left-color: #f56565; }
+        .alert-warning { border-left-color: #ed8936; }
+        .alert-info { border-left-color: #4299e1; }
+
+        .refresh-button {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-button:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .timestamp {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏛️ 性能監控儀表板</h1>
+            <p>實時監控系統性能、數據庫健康狀況和警報</p>
+            <button class="refresh-button" onclick="refreshData()">🔄 刷新數據</button>
+        </div>
+
+        <div class="dashboard-grid" id="dashboard">
+            <!-- 數據將通過JavaScript動態加載 -->
+        </div>
+
+        <div class="timestamp" id="timestamp">
+            最後更新時間：載入中...
+        </div>
+    </div>
+
+    <script>
+        // 配置
+        const API_BASE = '/api/system-performance';
+        let refreshInterval;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshData();
+            // 每30秒自動刷新
+            refreshInterval = setInterval(refreshData, 30000);
+        });
+
+        // 刷新數據
+        async function refreshData() {
+            const dashboard = document.getElementById('dashboard');
+            dashboard.classList.add('loading');
+
+            try {
+                const [metrics, health, alerts, database] = await Promise.all([
+                    fetch(`${API_BASE}/metrics`).then(r => r.json()),
+                    fetch(`${API_BASE}/health`).then(r => r.json()),
+                    fetch(`${API_BASE}/alerts?status=active`).then(r => r.json()),
+                    fetch(`${API_BASE}/database`).then(r => r.json())
+                ]);
+
+                renderDashboard(metrics.data, health.data, alerts.data, database.data);
+                updateTimestamp();
+            } catch (error) {
+                console.error('Failed to fetch data:', error);
+                dashboard.innerHTML = `
+                    <div class="card" style="grid-column: 1 / -1; text-align: center; color: #f56565;">
+                        <h3>❌ 數據載入失敗</h3>
+                        <p>請檢查後端服務是否正常運行</p>
+                        <p style="font-size: 0.9rem; margin-top: 10px; opacity: 0.7;">錯誤: ${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                dashboard.classList.remove('loading');
+            }
+        }
+
+        // 渲染儀表板
+        function renderDashboard(metrics, health, alerts, database) {
+            const dashboard = document.getElementById('dashboard');
+            
+            dashboard.innerHTML = `
+                <!-- 系統性能概覽 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🚀 系統性能</div>
+                        <div class="card-icon icon-performance">📊</div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div>
+                            <div class="metric-value">${metrics.averageResponseTime || 0}ms</div>
+                            <div class="metric-label">平均響應時間</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill ${getResponseTimeClass(metrics.averageResponseTime)}" 
+                                     style="width: ${Math.min((metrics.averageResponseTime || 0) / 2000 * 100, 100)}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${metrics.requestCount || 0}</div>
+                            <div class="metric-label">總請求數</div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${metrics.slowRequestCount || 0}</div>
+                            <div class="metric-label">慢請求數</div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${Math.round(((metrics.errorCount || 0) / Math.max(metrics.requestCount || 1, 1)) * 100)}%</div>
+                            <div class="metric-label">錯誤率</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 系統資源 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">💻 系統資源</div>
+                        <div class="card-icon icon-performance">🔧</div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div>
+                            <div class="metric-value">${metrics.system?.memory?.used || 0}MB</div>
+                            <div class="metric-label">內存使用</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill ${getMemoryClass(metrics.system?.memory)}" 
+                                     style="width: ${getMemoryPercentage(metrics.system?.memory)}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${formatUptime(metrics.system?.uptime)}</div>
+                            <div class="metric-label">運行時間</div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${metrics.system?.platform || 'N/A'}</div>
+                            <div class="metric-label">操作系統</div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${metrics.system?.nodeVersion || 'N/A'}</div>
+                            <div class="metric-label">Node.js版本</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 數據庫性能 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🗄️ 數據庫</div>
+                        <div class="card-icon icon-database">💾</div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div>
+                            <div class="metric-value">${database.averageDuration || 0}ms</div>
+                            <div class="metric-label">平均查詢時間</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill ${getQueryTimeClass(database.averageDuration)}" 
+                                     style="width: ${Math.min((database.averageDuration || 0) / 1000 * 100, 100)}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${database.totalQueries || 0}</div>
+                            <div class="metric-label">總查詢數</div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${database.slowQueries || 0}</div>
+                            <div class="metric-label">慢查詢數</div>
+                        </div>
+                        <div>
+                            <div class="metric-value">${database.connectionsActive || 0}</div>
+                            <div class="metric-label">活躍連接數</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 系統健康狀況 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">❤️ 系統健康</div>
+                        <div class="card-icon icon-health">🏥</div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <div class="metric-value">
+                            <span class="status-indicator ${getHealthStatusClass(health.status)}"></span>
+                            ${getHealthStatusText(health.status)}
+                        </div>
+                        <div class="metric-label">整體狀態</div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div>
+                            <span class="status-indicator ${getServiceStatusClass(health.services?.database)}"></span>
+                            數據庫: ${health.services?.database || 'unknown'}
+                        </div>
+                        <div>
+                            <span class="status-indicator ${getServiceStatusClass(health.services?.cache)}"></span>
+                            緩存: ${health.services?.cache || 'unknown'}
+                        </div>
+                        <div>
+                            <span class="status-indicator ${getServiceStatusClass(health.services?.memory)}"></span>
+                            內存: ${health.services?.memory || 'unknown'}
+                        </div>
+                        <div>
+                            活躍警報: ${health.alerts?.active || 0}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 活躍警報 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">⚠️ 活躍警報</div>
+                        <div class="card-icon icon-alerts">🚨</div>
+                    </div>
+                    <div>
+                        <div class="metric-value">${alerts.stats?.active || 0}</div>
+                        <div class="metric-label">總活躍警報數</div>
+                    </div>
+                    <div class="alert-list">
+                        ${renderAlerts(alerts.alerts || [])}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 渲染警報列表
+        function renderAlerts(alertList) {
+            if (alertList.length === 0) {
+                return '<div style="text-align: center; color: #718096; padding: 20px;">🎉 目前沒有活躍警報</div>';
+            }
+
+            return alertList.map(alert => `
+                <div class="alert-item alert-${alert.level}">
+                    <div style="font-weight: 600; margin-bottom: 4px;">
+                        ${getAlertIcon(alert.level)} ${alert.title}
+                    </div>
+                    <div style="font-size: 0.9rem; color: #666;">
+                        ${alert.message}
+                    </div>
+                    <div style="font-size: 0.8rem; color: #999; margin-top: 4px;">
+                        ${formatTime(alert.timestamp)} | 次數: ${alert.count}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 輔助函數
+        function getResponseTimeClass(time) {
+            if (time > 2000) return 'progress-danger';
+            if (time > 1000) return 'progress-warning';
+            return 'progress-good';
+        }
+
+        function getMemoryClass(memory) {
+            if (!memory) return 'progress-good';
+            const percentage = (memory.used / memory.total) * 100;
+            if (percentage > 85) return 'progress-danger';
+            if (percentage > 70) return 'progress-warning';
+            return 'progress-good';
+        }
+
+        function getMemoryPercentage(memory) {
+            if (!memory) return 0;
+            return Math.round((memory.used / memory.total) * 100);
+        }
+
+        function getQueryTimeClass(time) {
+            if (time > 1000) return 'progress-danger';
+            if (time > 500) return 'progress-warning';
+            return 'progress-good';
+        }
+
+        function getHealthStatusClass(status) {
+            switch (status) {
+                case 'healthy': return 'status-healthy';
+                case 'degraded': return 'status-warning';
+                case 'unhealthy': return 'status-critical';
+                default: return 'status-warning';
+            }
+        }
+
+        function getHealthStatusText(status) {
+            switch (status) {
+                case 'healthy': return '良好';
+                case 'degraded': return '降級';
+                case 'unhealthy': return '異常';
+                default: return '未知';
+            }
+        }
+
+        function getServiceStatusClass(status) {
+            switch (status) {
+                case 'up':
+                case 'normal': return 'status-healthy';
+                case 'slow':
+                case 'high': return 'status-warning';
+                case 'down':
+                case 'critical': return 'status-critical';
+                default: return 'status-warning';
+            }
+        }
+
+        function getAlertIcon(level) {
+            switch (level) {
+                case 'emergency': return '🚨';
+                case 'critical': return '❌';
+                case 'warning': return '⚠️';
+                case 'info': return 'ℹ️';
+                default: return '⚠️';
+            }
+        }
+
+        function formatUptime(seconds) {
+            if (!seconds) return 'N/A';
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            
+            if (days > 0) return `${days}天 ${hours}小時`;
+            if (hours > 0) return `${hours}小時 ${minutes}分`;
+            return `${minutes}分鐘`;
+        }
+
+        function formatTime(timestamp) {
+            return new Date(timestamp).toLocaleString('zh-TW', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+
+        function updateTimestamp() {
+            document.getElementById('timestamp').textContent = 
+                '最後更新時間：' + new Date().toLocaleString('zh-TW');
+        }
+
+        // 清理
+        window.addEventListener('beforeunload', () => {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>

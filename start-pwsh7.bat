@@ -1,0 +1,3 @@
+@echo off
+echo 正在啟動 PowerShell 7...
+"C:\Program Files\PowerShell\7\pwsh.exe" 
