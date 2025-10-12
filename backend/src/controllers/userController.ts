@@ -4,7 +4,9 @@ import { createActivityLog } from '../services/activityLogService';
 import { LogAction, LogModule, LogStatus } from '../types/database';
 import { logger } from '../utils/logger';
 import { CreateUserInput, UpdateUserInput } from '../types/services';
+import { UserDto } from '../interfaces/user';
 import { ApiResponse } from '../types/api';
+import * as bcrypt from 'bcrypt';
 
 /**
  * @swagger
@@ -258,7 +260,7 @@ export const createUser = async (req: Request, res: Response) => {
     const userData: CreateUserInput = req.body;
     
     // 使用服務層創建用戶
-    const user = await userService.createUser(userData);
+    const user: UserDto = await userService.createUser(userData);
 
     // 記錄活動
     await createActivityLog({
@@ -367,13 +369,13 @@ export const getAllUsers = async (req: Request, res: Response) => {
     console.log('getAllUsers user:', req.user);
     const { page = 1, limit = 10, search, role, isLawyer } = req.query;
     
-    // 臨時修復：不處理 isLawyer 參數，顯示所有用戶
+    // 處理所有用戶篩選參數
     const result = await userService.getAllUsers({
-      page: Number(page),
-      limit: Number(limit),
+      page: Math.max(1, Number(page) || 1),
+      limit: Math.min(100, Math.max(1, Number(limit) || 10)),
       search: search as string,
       role: role as string,
-      // isLawyer: isLawyer === 'true'  // 暫時註釋掉
+      isLawyer: isLawyer === 'true' ? true : isLawyer === 'false' ? false : undefined
     });
     
     console.log('getAllUsers result:', result);
@@ -417,7 +419,7 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const userData: UpdateUserInput = req.body;
     
-    const updatedUser = await userService.updateUser(id, userData);
+    const updatedUser: UserDto = await userService.updateUser(id, userData);
 
     // 記錄活動
     await createActivityLog({
@@ -475,7 +477,7 @@ export const updateUser = async (req: Request, res: Response) => {
 export const deleteUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { password } = req.body;
+    const { adminPassword } = req.body;
 
     // 權限檢查
     if (!req.user || req.user.role !== 'ADMIN') {
@@ -492,8 +494,8 @@ export const deleteUser = async (req: Request, res: Response) => {
       return res.status(403).json(response);
     }
 
-    // 驗證密碼
-    if (!password) {
+    // 驗證管理員密碼
+    if (!adminPassword) {
       const response: ApiResponse = {
         success: false,
         error: {
@@ -523,20 +525,55 @@ export const deleteUser = async (req: Request, res: Response) => {
       return res.status(403).json(response);
     }
 
-    // 檢查是否為最後一個管理員
-    const stats = await userService.getUserStats();
-    if (stats.admin <= 1) {
+    // 驗證管理員密碼
+    const isPasswordValid = await bcrypt.compare(adminPassword, currentUser.password);
+    
+    if (!isPasswordValid) {
       const response: ApiResponse = {
         success: false,
         error: {
-          code: 'BUSINESS_RULE_ERROR',
-          message: '不能刪除最後一個管理員',
+          code: 'AUTHENTICATION_ERROR',
+          message: '管理員密碼錯誤',
           timestamp: new Date().toISOString()
         },
         timestamp: new Date().toISOString()
       };
       
-      return res.status(400).json(response);
+      return res.status(401).json(response);
+    }
+
+    // 檢查要刪除的用戶是否存在
+    const userToDelete = await userService.getUserById(id);
+    if (!userToDelete) {
+      const response: ApiResponse = {
+        success: false,
+        error: {
+          code: 'USER_NOT_FOUND',
+          message: '要刪除的用戶不存在',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      };
+      
+      return res.status(404).json(response);
+    }
+
+    // 檢查是否為最後一個管理員
+    if (userToDelete.role === 'ADMIN') {
+      const stats = await userService.getUserStats();
+      if (stats.admin <= 1) {
+        const response: ApiResponse = {
+          success: false,
+          error: {
+            code: 'BUSINESS_RULE_ERROR',
+            message: '不能刪除最後一個管理員',
+            timestamp: new Date().toISOString()
+          },
+          timestamp: new Date().toISOString()
+        };
+        
+        return res.status(400).json(response);
+      }
     }
 
     const deletedUser = await userService.deleteUser(id);

@@ -3,6 +3,8 @@ import { Table, Button, Modal, Form, Input, message, Popconfirm, Select, Space, 
 import { LinkOutlined, FileOutlined, PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, EyeOutlined, UserOutlined, PhoneOutlined, MailOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import api from '../services/api';
+import type { components } from '../types/api';
+type ApiClient = components['schemas']['Client'] | any;
 import ClientInfoModal from '../components/ClientInfoModal';
 import ClientDocumentList from '../components/ClientDocuments/ClientDocumentList';
 import { CaseData } from '../types';
@@ -12,6 +14,7 @@ import DynamicSelect from '../components/DynamicSelect';
 
 import { SidebarNavigation } from '../components/SidebarNavigation/SidebarNavigation';
 import { navigationModules, navigationCategories } from '../components/SidebarNavigation/navigationConfig';
+import { ActionButtons, CommonActions } from '../components/common/ActionButtons';
 
 interface LocalClient {
   id: string;
@@ -146,8 +149,42 @@ const ClientManagement: React.FC = () => {
         }
         
         const response = await api.getClients(params);
-        setClients(response.clients || []);
-        setTotal(response.total || 0);
+        const payload = response as any;
+        const toLocalClient = (c: any): LocalClient => ({
+          id: c.id ?? '',
+          memberNumber: String((c as any).memberNumber ?? '0'),
+          name: c.name ?? '',
+          gender: (c as any).gender,
+          address: c.address,
+          email: c.email,
+          phone: c.phone,
+          bankAccount: (c as any).bankAccount,
+          wechatId: (c as any).wechatId,
+          idNumber: (c as any).idNumber,
+          birthDate: (c as any).birthDate,
+          source: (c as any).source,
+          createdAt: c.createdAt ?? new Date().toISOString(),
+          type: (c as any).type,
+          relatedCases: Array.isArray((c as any).relatedCases) ? (c as any).relatedCases : [],
+          updatedAt: c.updatedAt ?? c.createdAt ?? new Date().toISOString(),
+          createdBy: (c as any).createdBy,
+          updatedBy: (c as any).updatedBy,
+          _count: (c as any)._count
+        });
+
+        if (payload?.success && payload.data?.clients) {
+          setClients((payload.data.clients as any[]).map(toLocalClient));
+          setTotal(payload.data.pagination?.total || (payload.data.clients as any[]).length || 0);
+        } else if (Array.isArray(payload)) {
+          setClients((payload as any[]).map(toLocalClient));
+          setTotal((payload as any[]).length);
+        } else if (payload?.clients) {
+          setClients((payload.clients as any[]).map(toLocalClient));
+          setTotal(payload.total || (payload.clients as any[]).length || 0);
+        } else {
+          setClients([]);
+          setTotal(0);
+        }
     } catch (error) {
       console.error('獲取客戶列表失敗:', error);
       message.error('獲取客戶列表失敗');
@@ -305,26 +342,15 @@ const ClientManagement: React.FC = () => {
       title: '操作',
       key: 'action',
       render: (_: unknown, record: LocalClient) => (
-        <Space>
-          <Button 
-            type="link" 
-            icon={<LinkOutlined />}
-            onClick={() => handleViewRelatedCases(record)}
-          >
-            關聯案件
-          </Button>
-          <Button 
-            type="link" 
-            icon={<FileOutlined />}
-            onClick={() => handleViewClientDocuments(record)}
-          >
-            文件管理
-          </Button>
-          <Button type="link" onClick={() => handleEdit(record)}>編輯</Button>
-          <Popconfirm title="確定刪除？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" danger>刪除</Button>
-          </Popconfirm>
-        </Space>
+        <ActionButtons
+          size="small"
+          actions={[
+            CommonActions.RelatedCases(() => handleViewRelatedCases(record)),
+            CommonActions.Documents(() => handleViewClientDocuments(record)),
+            CommonActions.Edit(() => handleEdit(record)),
+            CommonActions.Delete(() => handleDelete(record.id), false, `確定要刪除客戶「${record.name}」嗎？`)
+          ]}
+        />
       )
     }
   ];

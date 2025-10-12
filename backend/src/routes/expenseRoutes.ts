@@ -7,8 +7,8 @@ import {
   deleteExpense,
   getExpenseStats
 } from '../controllers/expenseController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, expenseValidationSchemas } from '../middlewares/validation';
 import { LogAction, LogModule } from '@prisma/client';
 

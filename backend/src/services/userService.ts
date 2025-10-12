@@ -7,6 +7,7 @@ import { createError, ErrorCode } from '../middlewares/errorHandler';
 import { CreateUserInput, UpdateUserInput, UserQueryParams, UserStats } from '../types/services';
 import { ICacheService, InMemoryCacheService, CacheKeyGenerator, CacheInvalidator } from './cacheService';
 import { PrismaQueryAnalyzer, analyzeQuery } from '../utils/queryAnalyzer';
+import { UserDto } from '../interfaces/user';
 
 // 定義用戶選擇類型
 type UserSelect = {
@@ -17,6 +18,11 @@ type UserSelect = {
   role: Role;
   isLawyer: boolean;
   lawyerId: string | null;
+  birthDate: Date | null;
+  contactAddress: string | null;
+  phoneNumbers: string[];
+  idNumber: string | null;
+  idType: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -45,15 +51,15 @@ type UserSearchSelect = {
 
 // 用戶服務接口
 export interface IUserService {
-  createUser(data: CreateUserInput): Promise<User>;
-  getUserById(id: string): Promise<User | null>;
-  updateUser(id: string, data: UpdateUserInput): Promise<User>;
-  deleteUser(id: string): Promise<User>;
-  getAllUsers(params: UserQueryParams): Promise<{ users: UserSelect[]; total: number; page: number; limit: number; totalPages: number }>;
-  getLawyers(): Promise<LawyerSelect[]>;
+  createUser(data: CreateUserInput): Promise<UserDto>;
+  getUserById(id: string): Promise<UserDto | null>;
+  updateUser(id: string, data: UpdateUserInput): Promise<UserDto>;
+  deleteUser(id: string): Promise<UserDto>;
+  getAllUsers(params: UserQueryParams): Promise<{ users: UserDto[]; total: number; page: number; limit: number; totalPages: number }>;
+  getLawyers(): Promise<UserDto[]>;
   checkUserExists(username: string, email?: string): Promise<boolean>;
-  searchUsers(query: string): Promise<UserSearchSelect[]>;
-  getUsersByRole(role: Role): Promise<UserSearchSelect[]>;
+  searchUsers(query: string): Promise<UserDto[]>;
+  getUsersByRole(role: Role): Promise<UserDto[]>;
   updateUserPassword(id: string, currentPassword: string, newPassword: string): Promise<void>;
   getUserStats(): Promise<UserStats>;
   clearUserCache(userId?: string): void;
@@ -68,6 +74,20 @@ export class UserService implements IUserService {
   constructor(cacheService?: ICacheService) {
     this.cache = cacheService || new InMemoryCacheService();
     this.queryAnalyzer = new PrismaQueryAnalyzer();
+  }
+
+  private mapToUserDto(user: any): UserDto {
+    return {
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isLawyer: user.isLawyer,
+      lawyerId: user.lawyerId ?? null,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt
+    };
   }
 
   async createUser(data: CreateUserInput): Promise<User> {
@@ -104,11 +124,14 @@ export class UserService implements IUserService {
           email: data.email,
           role: data.role as Role,
           isLawyer: data.isLawyer || false,
-          birthDate: data.birthDate,
+          birthDate: data.birthDate ? new Date(data.birthDate + 'T00:00:00.000Z') : null,
           contactAddress: data.contactAddress,
           phoneNumbers: data.phoneNumbers || [],
           idNumber: data.idNumber,
           idType: data.idType
+        },
+        select: {
+          id: true, username: true, name: true, email: true, role: true, isLawyer: true, lawyerId: true, createdAt: true, updatedAt: true
         }
       });
 
@@ -116,23 +139,27 @@ export class UserService implements IUserService {
       // await CacheInvalidator.invalidateUser(user.id);
 
       logger.info('User created successfully', { userId: user.id, username: user.username });
-      return user;
+      return this.mapToUserDto(user);
     } catch (error) {
       logger.error('Failed to create user:', error);
       throw error;
     }
   }
 
-  async getUserById(id: string): Promise<User | null> {
-          // 簡化實現，暫時移除緩存
+  async getUserById(id: string): Promise<UserDto | null> {
       const user = await prisma.user.findUnique({
-        where: { id }
+        where: { id },
+        select: {
+          id: true, username: true, name: true, email: true, role: true, isLawyer: true, lawyerId: true,
+          birthDate: true, contactAddress: true, phoneNumbers: true, idNumber: true, idType: true,
+          createdAt: true, updatedAt: true
+        }
       });
 
-      return user;
+      return user ? this.mapToUserDto(user) : null;
   }
 
-  async updateUser(id: string, data: UpdateUserInput): Promise<User> {
+  async updateUser(id: string, data: UpdateUserInput): Promise<UserDto> {
     try {
       // 檢查用戶是否存在
       const existingUser = await prisma.user.findUnique({
@@ -173,7 +200,7 @@ export class UserService implements IUserService {
       if (data.email !== undefined) updateData.email = data.email;
       if (data.role !== undefined) updateData.role = data.role as Role;
       if (data.isLawyer !== undefined) updateData.isLawyer = data.isLawyer;
-      if (data.birthDate !== undefined) updateData.birthDate = data.birthDate;
+      if (data.birthDate !== undefined) updateData.birthDate = data.birthDate ? new Date(data.birthDate + 'T00:00:00.000Z') : null;
       if (data.contactAddress !== undefined) updateData.contactAddress = data.contactAddress;
       if (data.phoneNumbers !== undefined) updateData.phoneNumbers = data.phoneNumbers;
       if (data.idNumber !== undefined) updateData.idNumber = data.idNumber;
@@ -182,7 +209,12 @@ export class UserService implements IUserService {
       // 更新用戶
       const updatedUser = await prisma.user.update({
         where: { id },
-        data: updateData
+        data: updateData,
+        select: {
+          id: true, username: true, name: true, email: true, role: true, isLawyer: true, lawyerId: true,
+          birthDate: true, contactAddress: true, phoneNumbers: true, idNumber: true, idType: true,
+          createdAt: true, updatedAt: true
+        }
       });
 
       // 清除相關緩存
@@ -190,14 +222,14 @@ export class UserService implements IUserService {
       this.cache.clearByPrefix('users:');
 
       logger.info('User updated successfully', { userId: id });
-      return updatedUser;
+      return this.mapToUserDto(updatedUser);
     } catch (error) {
       logger.error('Failed to update user:', error);
       throw error;
     }
   }
 
-  async deleteUser(id: string): Promise<User> {
+  async deleteUser(id: string): Promise<UserDto> {
     try {
       // 檢查用戶是否存在
       const existingUser = await prisma.user.findUnique({
@@ -221,7 +253,11 @@ export class UserService implements IUserService {
 
       // 刪除用戶
       const deletedUser = await prisma.user.delete({
-        where: { id }
+        where: { id },
+        select: {
+          id: true, username: true, name: true, email: true, role: true, isLawyer: true, lawyerId: true,
+          createdAt: true, updatedAt: true
+        }
       });
 
       // 清除相關緩存
@@ -229,21 +265,24 @@ export class UserService implements IUserService {
       this.cache.clearByPrefix('users:');
 
       logger.info('User deleted successfully', { userId: id, username: deletedUser.username });
-      return deletedUser;
+      return this.mapToUserDto(deletedUser);
     } catch (error) {
       logger.error('Failed to delete user:', error);
       throw error;
     }
   }
 
-  async getAllUsers(params: UserQueryParams = {}): Promise<{ users: UserSelect[]; total: number; page: number; limit: number; totalPages: number }> {
+  async getAllUsers(params: UserQueryParams = {}): Promise<{ users: UserDto[]; total: number; page: number; limit: number; totalPages: number }> {
     try {
       const { page = 1, limit = 10, search, role, isLawyer } = params;
       const skip = (page - 1) * limit;
+      
+      // 確保 limit 不超過最大值
+      const actualLimit = Math.min(limit, 100);
 
       // 構建緩存鍵（不包含 isLawyer 參數，避免緩存問題）
       const cacheKey = `users:${JSON.stringify({ page, limit, search, role })}`;
-      const cached = await this.cache.getObject<{ users: UserSelect[]; total: number; page: number; limit: number; totalPages: number }>(cacheKey);
+      const cached = await this.cache.getObject<{ users: UserDto[]; total: number; page: number; limit: number; totalPages: number }>(cacheKey);
       
       if (cached) {
         return cached;
@@ -264,10 +303,10 @@ export class UserService implements IUserService {
         where.role = role;
       }
 
-      // 臨時修復：不處理 isLawyer 過濾條件
-      // if (isLawyer !== undefined) {
-      //   where.isLawyer = isLawyer;
-      // }
+      // 處理 isLawyer 過濾條件
+      if (isLawyer !== undefined) {
+        where.isLawyer = isLawyer;
+      }
 
       // 並行執行查詢和計數
       const [users, total] = await Promise.all([
@@ -281,22 +320,27 @@ export class UserService implements IUserService {
             role: true,
             isLawyer: true,
             lawyerId: true,
+            birthDate: true,
+            contactAddress: true,
+            phoneNumbers: true,
+            idNumber: true,
+            idType: true,
             createdAt: true,
             updatedAt: true
           },
           skip,
-          take: limit,
-          orderBy: { createdAt: 'desc' }
+          take: actualLimit,
+          orderBy: { createdAt: 'asc' }
         }),
         prisma.user.count({ where })
       ]);
 
       const result = {
-        users: users as UserSelect[],
+        users: (users as any[]).map(u => this.mapToUserDto(u)),
         total,
         page,
-        limit,
-        totalPages: Math.ceil(total / limit)
+        limit: actualLimit,
+        totalPages: Math.ceil(total / actualLimit)
       };
 
       // 設置緩存
@@ -309,7 +353,7 @@ export class UserService implements IUserService {
     }
   }
 
-  async getLawyers(): Promise<LawyerSelect[]> {
+  async getLawyers(): Promise<UserDto[]> {
     try {
       const cacheKey = 'users:lawyers';
       const cached = await this.cache.getObject<LawyerSelect[]>(cacheKey);
@@ -332,7 +376,7 @@ export class UserService implements IUserService {
         orderBy: { name: 'asc' }
       });
 
-      const result = lawyers as LawyerSelect[];
+      const result = (lawyers as any[]).map(u => this.mapToUserDto(u));
       await this.cache.setObject(cacheKey, result, CACHE_TTL);
       return result;
     } catch (error) {
@@ -357,7 +401,7 @@ export class UserService implements IUserService {
     }
   }
 
-  async searchUsers(query: string): Promise<UserSearchSelect[]> {
+  async searchUsers(query: string): Promise<UserDto[]> {
     try {
       // 限制查詢長度防止 DoS 攻擊
       if (query.length > 100) {
@@ -373,25 +417,21 @@ export class UserService implements IUserService {
           ]
         },
         select: {
-          id: true,
-          username: true,
-          name: true,
-          email: true,
-          role: true,
-          isLawyer: true
+          id: true, username: true, name: true, email: true, role: true, isLawyer: true, lawyerId: true,
+          createdAt: true, updatedAt: true
         },
         take: 50, // 限制結果數量
         orderBy: { name: 'asc' }
       });
 
-      return users as UserSearchSelect[];
+      return (users as any[]).map(u => this.mapToUserDto(u));
     } catch (error) {
       logger.error('Failed to search users:', error);
       throw error;
     }
   }
 
-  async getUsersByRole(role: Role): Promise<UserSearchSelect[]> {
+  async getUsersByRole(role: Role): Promise<UserDto[]> {
     try {
     const cacheKey = `users:role:${role}`;
     const cached = await this.cache.getObject<UserSearchSelect[]>(cacheKey);
@@ -403,17 +443,13 @@ export class UserService implements IUserService {
       const users = await prisma.user.findMany({
         where: { role },
         select: {
-          id: true,
-          username: true,
-          name: true,
-          email: true,
-          role: true,
-          isLawyer: true
+          id: true, username: true, name: true, email: true, role: true, isLawyer: true, lawyerId: true,
+          createdAt: true, updatedAt: true
         },
         orderBy: { name: 'asc' }
       });
 
-      const result = users as UserSearchSelect[];
+      const result = (users as any[]).map(u => this.mapToUserDto(u));
       await this.cache.setObject(cacheKey, result, CACHE_TTL);
       return result;
     } catch (error) {

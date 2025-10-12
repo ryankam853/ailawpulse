@@ -27,6 +27,8 @@ markdown生成規則：統一放在docs/markdown目錄下
 正確：認證邏輯置於 services/authService.ts，資料查詢置於 repositories/userRepository.ts，路由處理置於 controllers/userController.ts。
 
 
+確保了整個應用的按鈕樣式統一，提升了用戶體驗的一致性
+
 前端組件（如 React）應遵循組合模式（Component Composition），將 UI 邏輯與資料處理分離，例如使用自定義 Hooks（如 useFetchUser）處理 API 請求。
 
 
@@ -284,3 +286,321 @@ CI/CD 集成：
 2025-08-26：新增性能優化、可測試性、安全性和品質保證要求，增強模組化設計，統一錯誤處理格式，新增共享接口和監控要求。
 
 
+我作開發人員初學者，上述cursor 的規則，我希望可以加入產品設計師的角色，而且有產品功能說明書，讓開發專案能成為一套專業的，符合市面行業標準的產品。思考了16s專案開發指南（更新版）
+更新日誌
+2025-10-12：作為葡萄牙和澳門法律專家、律師及法官的視角，我們審視並更新本指南，以確保其符合國際行業標準，包括歐盟GDPR資料保護法規及澳門個人資料保護法（第8/2005號法律），強調合規性、契約義務及風險管理。新增產品設計師角色及產品功能說明書要求，使專案從單純開發轉向專業產品開發流程，涵蓋需求分析、設計迭代及市場驗證，減少法律糾紛風險如知識產權侵權或資料洩露。
+概述
+本指南適用於獨立開發者的個人或自由職業專案，旨在確保程式碼品質、資料庫一致性、開發流程標準化，並融入產品設計師角色及產品功能說明書（Product Requirements Specification, PRS），使專案符合市面行業標準（如ISO 25010軟體品質模型及Agile方法論）。從葡萄牙和澳門法律視角，所有程式碼、設計及操作需嚴格遵守合規要求，包括資料隱私、知識產權保護及契約責任。若無法執行任務，AI 或開發者需提供明確回饋，格式為：「無法完成任務，原因：[具體原因]，請提供 [所需資訊]。」
+1. 程式碼設計原則
+摘要
+程式碼需遵循 KISS 和 SOLID 原則，採用模組化設計，優先重用現有程式碼，確保可維護性、可擴展性和一致性，避免修改既有模組或頁面。從法律角度，程式碼設計應考慮資料安全合規，避免潛在侵權風險。
+要求
+
+Markdown 生成規則：統一放在 docs/markdown 目錄下。
+重要測試文件：所有重要的測試文件都統一存放在 tests 目錄下，包括單元測試、整合測試、E2E測試、性能測試、安全測試。
+設計原則：
+
+使用第一原理進行架構設計，確保功能邏輯清晰且具備擴展性。
+遵循 KISS（簡單化）和 SOLID 原則（單一職責、開閉原則、里氏替換原則、接口隔離原則、依賴倒置原則）。
+示例：將用戶認證邏輯封裝於 services/authService.ts，路由僅負責請求分發，避免將資料庫查詢、業務邏輯和路由處理混合於單一檔案。從法律視角，此設計有助於隔離敏感資料處理，符合GDPR資料最小化原則。
+
+
+模組化：
+
+將功能拆分為獨立模組或組件，每個模組遵循單一職責原則（SRP）。
+禁止將多個功能緊耦合於單一檔案。
+示例：
+
+不正確：將 API 邏輯、資料庫查詢和業務邏輯寫在 routes/user.ts 中。
+正確：認證邏輯置於 services/authService.ts，資料查詢置於 repositories/userRepository.ts，路由處理置於 controllers/userController.ts。
+
+
+
+
+確保應用一致性：整個應用的按鈕樣式統一，提升用戶體驗的一致性。從法律角度，此有助於避免無障礙法規（如歐盟Web Accessibility Directive）違規。
+前端組件：如 React 應遵循組合模式（Component Composition），將 UI 邏輯與資料處理分離，例如使用自定義 Hooks（如 useFetchUser）處理 API 請求。
+重用程式碼：
+
+優先重用現有模組、函數或組件，減少重複程式碼（DRY 原則）。
+若需修改現有程式碼，需：
+
+記錄修改原因、影響範圍及測試計劃。
+提交修改建議並等待書面同意（以契約形式記錄，避免法律爭議）。
+確保修改遵循開閉原則（OCP），僅通過擴展而非直接更改實現。
+
+
+
+
+框架與接口：
+
+使用成熟框架（如 Node.js + Express、React）標準化程式碼結構，減少自訂邏輯混亂。
+優先使用標準化接口（如 React Hooks、Express 中間件），避免依賴框架或插件的內部實現。
+前端與後端共享 TypeScript 接口（如 interfaces/user.ts），確保資料結構一致。從法律視角，此共享接口有助於資料傳輸合規。
+
+
+TypeScript：
+
+所有程式碼使用 TypeScript，與 schema.prisma 的類型定義保持一致。
+即時修復 TypeScript 類型錯誤，並記錄錯誤修正日誌，提交至版本控制。
+使用工具（如 tsc --noEmit）檢查類型錯誤，確保編譯前無類型問題。
+
+
+性能優化：
+
+前端：使用 useMemo 和 useCallback 避免不必要渲染，實現懶加載（如 React.lazy）或分頁減少資料請求。
+後端：優化資料庫查詢（如使用索引或快取），採用異步處理（如 async/await）提高吞吐量。
+示例：限制 API 響應數據量，使用分頁查詢（如 prisma.user.findMany({ take: 10, skip: offset })）。
+
+
+可測試性：
+
+為每個模組（如服務、控制器、Hooks）編寫單元測試，使用 Jest 或 Vitest。
+為前端與後端交互編寫端到端測試，使用 Cypress 或 Playwright。
+示例：測試 useFetchUser Hook 是否正確處理 API 響應的成功和失敗案例。
+
+
+
+2. 資料庫管理
+摘要
+使用 Prisma 管理 PostgreSQL 資料庫，統一使用單一 PrismaClient 實例，實現嚴格的字串驗證，遷移前備份資料庫並關閉後端服務器。從法律角度，資料庫管理需遵守資料保護法，確保個人資料處理合法。
+要求
+
+Prisma 配置：
+
+所有後端文件共用單一 PrismaClient 實例，定義於 src/prisma/client.ts。
+在生成程式碼前，檢查 schema.prisma 中的表格和欄位名稱，確保與資料庫一致。
+方法：
+
+執行 npx prisma validate 驗證 schema.prisma 的有效性。
+手動檢視 schema.prisma，確認表格名稱（如 User、KnowledgeDocument）及欄位正確。
+使用 npx prisma generate 更新客戶端類型定義。
+
+
+
+
+字串驗證：
+
+為關鍵字串欄位實現正規表示式或資料庫約束，確保符合要求（如長度、唯一性）。
+示例：
+
+User.email：正規表示式 ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$，唯一約束，最大長度 255 字元。
+User.username：正規表示式 ^[a-zA-Z0-9_]{3,20}$，唯一約束。
+Client.idNumber：正規表示式 ^[a-zA-Z0-9]{8,12}$，唯一約束。
+KnowledgeDocument.title：正規表示式 ^[\w\s]{1,255}$，非空，最大長度 255 字元。
+KnowledgeDocument.content：非空，最大長度 10000 字元。
+
+
+驗證邏輯需在後端（使用 Zod 或 Joi）與前端（使用 React Hook Form 或 Formik）實現。
+生成程式碼時，檢查是否正確處理字串格式，並記錄驗證邏輯。從法律視角，此驗證有助於防止資料洩露風險。
+
+
+資料庫遷移：
+
+禁止使用 npx prisma migrate reset 或 npx prisma db push，除非得到書面許可（以契約記錄）。
+遷移流程：
+
+執行 pg_dump -U postgres -d database_name > backup_$(date +%Y%m%d_%H%M%S).sql 備份資料庫。
+確認備份檔案存在且大小非零（使用 ls -l backup_*.sql 檢查）。
+執行 kill $(lsof -t -i:3000) 關閉後端服務器（3000 埠）。
+使用 lsof -i:3000 檢查 3000 埠是否已釋放。
+執行 npx prisma migrate dev --name migration_name。
+更新 Prisma 客戶端：npx prisma generate。
+
+
+
+
+新增表格時：
+
+建議表格名稱（例如 KnowledgeComment 用於文檔評論）。
+提示關閉後端服務器以避免權限問題。
+提交書面確認（以確保合規）。
+
+
+保留資料庫資料：進行增量遷移，禁止重置或刪除資料，除非得到書面許可。
+安全性：
+
+使用參數化查詢（Prisma 內建）防止 SQL 注入。
+對敏感欄位（如 User.password）使用 bcrypt 加密。
+確保 API 使用 HTTPS，敏感資料不硬編碼於程式碼中。從葡萄牙和澳門法律視角，此符合資料保護法要求，避免罰款風險。
+
+
+
+3. 環境配置
+摘要
+前端運行於 3001 埠，後端運行於 3000 埠，確保 API 配置正確，使用簡單命令操作環境。新增產品設計階段的環境配置，以支持設計工具整合。
+要求
+
+開發環境：
+
+前端：3001 埠，API 請求指向 http://localhost:3000。
+後端：3000 埠。
+開發新功能時，前端、後端、資料庫及產品設計邏輯需同步開發，共享 TypeScript 接口及設計規格。
+
+
+測試環境：
+
+測試前關閉後端服務器，執行 kill $(lsof -t -i:3000)。
+若需身份驗證，提示提供帳號密碼。
+確保前端 API 配置指向 http://localhost:3000，並記錄測試結果。從法律視角，測試應包括隱私影響評估。
+
+
+命令規範：
+
+使用簡單命令：ls、cd、pwd。
+分步執行，避免複雜管道或高級語法。
+示例：pwd
+cd path/to/project
+kill $(lsof -t -i:3000)
+npx prisma generate
+node src/index.ts
+cd frontend
+npm start
+
+
+
+4. 技術規範與運營要求
+摘要
+明確技術棧、檔案結構、錯誤處理、回饋機制及其他運營要求，確保程式碼生成和專案運作符合規範。新增產品設計師角色及產品功能說明書，強調跨角色協作。
+要求
+
+技術棧：
+
+後端：Node.js + Express + Prisma，使用 TypeScript。
+前端：React + TypeScript，Axios 或 fetch 處理 API 請求。
+資料庫：PostgreSQL，模式定義於 schema.prisma。
+產品設計：使用 Figma 或 Adobe XD 進行 UI/UX 設計，整合至開發流程。
+若需使用其他框架（如 Vue.js 或 NestJS），需事先更新本指南並提交書面確認（以契約形式）。
+
+
+檔案結構：project/
+src/
+prisma/
+client.ts
+schema.prisma
+interfaces/
+user.ts
+knowledgeDocument.ts
+routes/
+user.ts
+knowledgeDocument.ts
+services/
+userService.ts
+knowledgeDocumentService.ts
+controllers/
+userController.ts
+knowledgeDocumentController.ts
+middlewares/
+validate.ts
+auth.ts
+frontend/
+src/
+components/
+UserList.tsx
+KnowledgeDocumentForm.tsx
+hooks/
+useFetchUser.ts
+useFetchKnowledgeDocument.ts
+services/
+api.ts
+knowledgeDocumentService.ts
+docs/
+product/
+prs.md  // 產品功能說明書
+design/
+wireframes/  // 線框圖目錄
+prototypes/  // 原型目錄
+命名規範：
+
+檔案和函數：駝峰命名法（如 userService.ts、useFetchUser.ts）。
+類別：帕斯卡命名法（如 UserController）。
+變數：駝峰命名法（如 userId）。
+
+
+錯誤處理：
+
+所有資料庫操作和 API 請求需包含 try-catch 塊，記錄錯誤並返回標準化錯誤響應。
+示例：try { const user = await prisma.user.findUnique({ where: { id } }); if (!user) throw new Error("User not found"); return user; } catch (error) { console.error("Error fetching user:", error); throw new Error(\Failed to fetch user: ${error.message}`); }`
+API 響應使用統一錯誤格式（如 { error: { code: 404, message: "User not found" } }）。從法律視角，此有助於記錄審計軌跡。
+
+
+回饋機制：
+
+若無法執行任務，回應：「無法完成任務，原因：[具體原因]，請提供 [所需資訊]。」
+示例：若缺少技術棧資訊，回應：「無法生成程式碼，原因：未指定後端框架，請確認是否使用 Express 或 NestJS。」
+
+
+新功能開發：
+
+前端、後端、資料庫及產品設計邏輯需同步開發，共享接口定義及設計規格。
+開發新模組或頁面時，避免修改現有模組或頁面，除非得到書面許可。
+產品設計師角色：產品設計師負責需求收集、用戶故事撰寫、UI/UX 設計及原型製作。開發前，設計師需提供線框圖（wireframes）和互動原型（prototypes），存放在 docs/design/ 目錄。從法律角度，此角色確保產品符合消費者保護法（如葡萄牙消費者權利法），避免誤導性設計。
+
+
+產品功能說明書（PRS）：
+
+所有專案需創建 PRS 文件，存放在 docs/product/prs.md，包含：
+
+產品概述：目標用戶、市場定位、競爭分析。
+功能需求：用戶故事（User Stories，如 “As a user, I want to login so that I can access my documents.”）、優先級（MoSCoW 方法：Must-have, Should-have, Could-have, Won't-have）。
+非功能需求：性能、安全、可訪問性（符合WCAG 2.1標準）。
+風險評估：潛在法律風險（如資料隱私違規）及緩解措施。
+驗收標準：定義成功指標（如用戶滿意度調查）。
+
+
+PRS 需由產品設計師主導，開發者審核，並以書面形式確認。從澳門法律視角，此文件可作為契約附件，確保專案合規。
+
+
+測試流程：
+
+測試前關閉後端服務器，執行 kill $(lsof -t -i:3000)。
+使用 Jest 測試後端服務，Cypress 測試前端交互。
+若需身份驗證，提示提供帳號密碼。
+記錄測試結果並提交至版本控制。新增用戶接受測試（UAT），由產品設計師參與。
+
+
+資料保留：
+
+禁止重置或刪除資料庫資料，除非得到書面許可。
+遷移時使用增量遷移，保留現有資料。
+
+
+版本控制：
+
+使用 Git，提交訊息遵循規範（如 feat: add user authentication endpoint）。
+定期更新本指南，記錄變更日期和原因。
+
+
+監控與日誌：
+
+後端使用 Winston 或類似工具記錄錯誤和運行時資訊。
+前端使用 Sentry 監控客戶端錯誤。從法律視角，此有助於資料洩露事件回應。
+
+
+
+5. 品質保證
+摘要
+通過靜態分析、自動化測試和代碼審查，確保程式碼品質和一致性。新增設計審查，以符合行業標準。
+要求
+
+靜態分析：
+
+使用 ESLint 和 Prettier 強制執行一致的代碼風格。
+執行 tsc --noEmit 檢查 TypeScript 類型錯誤。
+
+
+自動化測試：
+
+為每個服務、控制器和 Hook 編寫單元測試，覆蓋率達 80% 以上。
+為關鍵功能（例如用戶認證、文檔檢索）編寫端到端測試。
+
+
+代碼審查：
+
+所有程式碼修改需通過代碼審查，檢查是否符合本指南要求。
+使用 GitHub Pull Requests 或類似工具記錄審查過程。新增設計審查，由產品設計師參與，確保 UI/UX 合規。
+
+
+CI/CD 集成：
+
+在 CI 管道（如 GitHub Actions）中運行測試、Lint 和類型檢查。
+部署前確保所有測試通過。從葡萄牙法律視角，此集成有助於證明盡職調查，減少責任風險。

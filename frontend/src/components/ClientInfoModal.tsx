@@ -4,6 +4,8 @@ import { UploadOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
 import styled from 'styled-components';
 import { Client, CaseData } from '../types';
 import api from '../services/api';
+import type { components } from '../types/api';
+type ApiCase = components['schemas']['Case'];
 
 const StyledModal = styled(Modal)`
   .ant-modal-body {
@@ -98,7 +100,43 @@ const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
     try {
       setCaseLoading(true);
       const response = await api.getCaseById(caseId);
-      setSelectedCase(response);
+      const payload: any = (response as any)?.data || response;
+      const apiCase = payload as Partial<ApiCase>;
+      const toCaseData = (c2: any): CaseData => ({
+        id: String(c2.id ?? ''),
+        name: String(c2.name ?? apiCase.title ?? ''),
+        caseNumber: String(c2.caseNumber ?? ''),
+        fileNumber: String(c2.fileNumber ?? ''),
+        type: String(c2.type ?? apiCase.type ?? ''),
+        status: String(c2.status ?? apiCase.status ?? ''),
+        priority: String(c2.priority ?? ''),
+        source: String(c2.source ?? ''),
+        description: c2.description ?? (apiCase.description as any),
+        startDate: String(c2.startDate ?? apiCase.filingDate ?? ''),
+        expectedEndDate: c2.expectedEndDate ?? undefined,
+        actualEndDate: c2.actualEndDate ?? undefined,
+        lawyerId: String(c2.lawyerId ?? apiCase.assignedToId ?? ''),
+        clientId: String(c2.clientId ?? apiCase.clientId ?? ''),
+        opposingParty: c2.opposingParty,
+        isOpposingPartyExistingClient: c2.isOpposingPartyExistingClient,
+        opposingPartyClientId: c2.opposingPartyClientId,
+        client: c2.client,
+        lawyer: c2.lawyer,
+        intermediary: c2.intermediary,
+        coLawyers: c2.coLawyers,
+        coLawyerIds: c2.coLawyerIds,
+        externalLawyers: c2.externalLawyers,
+        court: c2.court ?? (apiCase.courtName as any),
+        judge: c2.judge,
+        totalFee: c2.totalFee,
+        paidAmount: c2.paidAmount,
+        createdAt: c2.createdAt ?? (apiCase.createdAt as any),
+        updatedAt: c2.updatedAt ?? (apiCase.updatedAt as any),
+        createdBy: c2.createdBy,
+        updatedBy: c2.updatedBy,
+        _count: c2._count,
+      });
+      setSelectedCase(toCaseData(payload));
       setIsCaseModalVisible(true);
     } catch (error) {
       console.error('Error fetching case details:', error);

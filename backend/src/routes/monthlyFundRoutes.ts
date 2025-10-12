@@ -9,8 +9,8 @@ import {
   deleteMonthlyFund,
   getMonthlyFundTrail
 } from '../controllers/monthlyFundController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, validateParams, validateQuery, monthlyFundValidationSchemas, commonValidationSchemas, validationRules } from '../middlewares/validation';
 import { z } from 'zod';
 import { LogAction, LogModule } from '@prisma/client';

@@ -21,8 +21,8 @@ import {
   // 統計功能
   knowledgeStatsController
 } from '../controllers/knowledgeController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { LogAction, LogModule } from '@prisma/client';
 
 const router = express.Router();

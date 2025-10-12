@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest } from '../middlewares/auth';
 import { prisma } from '../utils/prisma';
 import { logger } from '../utils/logger';
 import { AppError, ErrorCode } from '../middlewares/errorHandler';
@@ -383,9 +383,15 @@ export const createCase = async (req: AuthenticatedRequest, res: Response) => {
     res.status(201).json(newCase);
   } catch (error) {
     logger.error('Error creating case:', error);
-    res.status(500).json({ 
-      message: '建立案件失敗', 
-      error: error instanceof Error ? error.message : '未知錯誤' 
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CASE_CREATE_ERROR',
+        message: '建立案件失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
     });
   }
 };
@@ -473,9 +479,15 @@ export const getCases = async (req: AuthenticatedRequest, res: Response) => {
     });
   } catch (error) {
     logger.error('Error fetching cases:', error);
-    res.status(500).json({ 
-      message: '獲取案件列表失敗', 
-      error: error instanceof Error ? error.message : '未知錯誤' 
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CASE_LIST_ERROR',
+        message: '獲取案件列表失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
     });
   }
 };
@@ -518,7 +530,15 @@ export const getCaseById = async (req: AuthenticatedRequest, res: Response) => {
     });
 
     if (!caseData) {
-      return res.status(404).json({ error: '案件不存在' });
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: '案件不存在',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      });
     }
 
     // 處理外部律師資料
@@ -536,7 +556,16 @@ export const getCaseById = async (req: AuthenticatedRequest, res: Response) => {
     });
   } catch (error) {
     logger.error('獲取案件失敗:', error);
-    res.status(500).json({ error: '獲取案件失敗', detail: error });
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CASE_DETAIL_ERROR',
+        message: '獲取案件失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -647,11 +676,25 @@ export const updateCase = async (req: AuthenticatedRequest, res: Response) => {
   } catch (error) {
     logger.error('Error updating case:', error);
     if (error instanceof Error && error.message.includes('Record to update not found')) {
-      res.status(404).json({ message: '案件不存在' });
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: '案件不存在',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      });
     } else {
-      res.status(500).json({ 
-        message: '更新案件失敗', 
-        error: error instanceof Error ? error.message : '未知錯誤' 
+      res.status(500).json({
+        success: false,
+        error: {
+          code: 'CASE_UPDATE_ERROR',
+          message: '更新案件失敗',
+          details: error instanceof Error ? error.message : '未知錯誤',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
       });
     }
   }
@@ -668,7 +711,15 @@ export const deleteCase = async (req: AuthenticatedRequest, res: Response) => {
     });
 
     if (!existingCase) {
-      return res.status(404).json({ message: '案件不存在' });
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: '案件不存在',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      });
     }
 
     // 刪除案件
@@ -680,9 +731,15 @@ export const deleteCase = async (req: AuthenticatedRequest, res: Response) => {
     res.json({ message: '案件刪除成功' });
   } catch (error) {
     logger.error('Error deleting case:', error);
-    res.status(500).json({ 
-      message: '刪除案件失敗', 
-      error: error instanceof Error ? error.message : '未知錯誤' 
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CASE_DELETE_ERROR',
+        message: '刪除案件失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
     });
   }
 };
@@ -693,7 +750,15 @@ export const getCaseByFileNumber = async (req: AuthenticatedRequest, res: Respon
     const { fileNumber } = req.params;
     
     if (!fileNumber) {
-      return res.status(400).json({ error: '請提供檔案編號' });
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: '請提供檔案編號',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      });
     }
 
     const caseData = await prisma.case.findFirst({
@@ -721,7 +786,15 @@ export const getCaseByFileNumber = async (req: AuthenticatedRequest, res: Respon
     });
 
     if (!caseData) {
-      return res.status(404).json({ error: '找不到對應的案件' });
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: '找不到對應的案件',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      });
     }
 
     res.json({
@@ -734,7 +807,16 @@ export const getCaseByFileNumber = async (req: AuthenticatedRequest, res: Respon
     });
   } catch (error) {
     logger.error('根據檔案編號搜索案件失敗:', error);
-    res.status(500).json({ error: '搜索案件失敗' });
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CASE_SEARCH_ERROR',
+        message: '搜索案件失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 

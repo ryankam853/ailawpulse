@@ -371,9 +371,11 @@ const FinancialManagement: React.FC = () => {
         api.getClients({ limit: 1000 })
       ]);
 
-      setIntermediaries(intermediariesRes || []);
-      setCases(casesRes?.cases || []);
-      setClients(clientsRes?.clients || []);
+      setIntermediaries((intermediariesRes as any)?.data?.intermediaries || intermediariesRes || []);
+      const casesPayload: any = (casesRes as any)?.data?.cases || (casesRes as any)?.cases || (Array.isArray(casesRes) ? casesRes : []);
+      const clientsPayload: any = (clientsRes as any)?.data?.clients || (clientsRes as any)?.clients || (Array.isArray(clientsRes) ? clientsRes : []);
+      setCases(casesPayload);
+      setClients(clientsPayload);
     } catch (error) {
       console.error('載入下拉選項數據失敗:', error);
     }

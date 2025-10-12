@@ -11,8 +11,8 @@ import {
   copyJudicialVacationsFromYear,
   clearYearJudicialVacations
 } from '../controllers/judicialVacationController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, judicialVacationValidationSchemas } from '../middlewares/validation';
 import { LogAction, LogModule } from '@prisma/client';
 

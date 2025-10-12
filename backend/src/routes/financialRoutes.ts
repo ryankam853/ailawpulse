@@ -8,8 +8,8 @@ import {
   getFinancialStats,
   exportCaseExpensesPDF
 } from '../controllers/financialController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, validateParams, validateQuery, financialValidationSchemas, commonValidationSchemas } from '../middlewares/validation';
 import { LogAction, LogModule } from '@prisma/client';
 

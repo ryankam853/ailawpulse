@@ -47,7 +47,8 @@
     "start": "set PORT=3001 && react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "types:api": "openapi-typescript http://localhost:3000/api-docs.json -o src/types/api.ts"
   },
   "eslintConfig": {
     "extends": [

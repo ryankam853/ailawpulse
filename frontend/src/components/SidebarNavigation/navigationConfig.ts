@@ -41,6 +41,7 @@ export const navigationModules: NavigationModule[] = [
   
   // 系統模塊
   { id: 'users', name: '用戶管理', description: '系統用戶和權限管理', icon: '👤', path: '/users', color: '#6c5ce7', category: 'system', isActive: true, permissions: ['ADMIN'] },
+  { id: 'departments', name: '部門管理', description: '部門組織架構管理', icon: '🏢', path: '/departments', color: '#1890ff', category: 'system', isActive: true, permissions: ['ADMIN'] },
   { id: 'system-configs', name: '系統配置', description: '系統參數設定', icon: '⚙️', path: '/system-configs', color: '#fd79a8', category: 'system', isActive: true, permissions: ['ADMIN'] },
   { id: 'holidays', name: '假期管理', description: '澳門假期和司法假期', icon: '🗓️', path: '/holidays', color: '#55a3ff', category: 'system', isActive: true },
   { id: 'business-cards', name: '名片管理', description: '律師名片和聯繫方式', icon: '📇', path: '/business-cards', color: '#00b894', category: 'system', isActive: true },

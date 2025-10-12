@@ -7,8 +7,10 @@ import {
   ActivityLogListResponse,
   ActivityLogStats
 } from '../types';
+import type { paths, components } from '../types/api';
+import type { UserDto } from '../types/user';
 
-const API_URL = 'http://localhost:3000/api';
+const API_URL = (import.meta as any).env?.VITE_API_BASE_URL ? `${(import.meta as any).env.VITE_API_BASE_URL}/api` : 'http://localhost:3000/api';
 
 // 創建 axios 實例
 export const axiosInstance = axios.create({
@@ -78,8 +80,13 @@ axiosInstance.interceptors.response.use(
     return response;
   },
   async (error) => {
-    if (error.response?.status === 401 && error.response?.data?.message !== '管理員密碼錯誤') {
-      localStorage.removeItem('token');
+    if (error.response?.status === 401) {
+      const errorMessage = error.response?.data?.error?.message || error.response?.data?.message || '';
+      
+      // 只有在不是管理員密碼錯誤時才清除令牌
+      if (!errorMessage.includes('管理員密碼錯誤')) {
+        localStorage.removeItem('token');
+      }
     }
     console.error('響應錯誤:', error.response?.data || error.message);
     return Promise.reject(error);
@@ -182,10 +189,14 @@ const api = {
     limit?: number;
     page?: number;
     search?: string;
-  }) => {
+  }): Promise<
+    | { success: boolean; data: { users: components['schemas']['User'][]; pagination?: { page: number; limit: number; total: number; totalPages: number } } }
+    | { users: components['schemas']['User'][]; total?: number; page?: number; limit?: number; totalPages?: number }
+    | components['schemas']['User'][]
+  > => {
     try {
       const response = await axiosInstance.get('/users', { params });
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('獲取用戶列表失敗:', error);
       throw error;
@@ -210,32 +221,32 @@ const api = {
     password: string;
     role: 'ADMIN' | 'LAWYER' | 'STAFF';
     isLawyer?: boolean;
-  }) => {
+  }): Promise<{ success?: boolean; data?: { user?: UserDto } } | components['schemas']['User']> => {
     try {
       const response = await axiosInstance.post('/users/register', data);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('創建用戶失敗:', error);
       throw error;
     }
   },
 
-  updateUser: async (id: string, data: any) => {
+  updateUser: async (id: string, data: any): Promise<{ success?: boolean; data?: UserDto } | components['schemas']['User']> => {
     try {
       const response = await axiosInstance.put(`/users/${id}`, data);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('更新用戶失敗:', error);
       throw error;
     }
   },
 
-  deleteUser: async (id: string, adminPassword: string) => {
+  deleteUser: async (id: string, adminPassword: string): Promise<{ success?: boolean; data?: any; message?: string }> => {
     try {
       const response = await axiosInstance.delete(`/users/${id}`, {
         data: { adminPassword }
       });
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('刪除用戶失敗:', error);
       throw error;
@@ -249,20 +260,24 @@ const api = {
     search?: string;
     status?: string;
     type?: string;
-  }) => {
+  }): Promise<
+    | { success: boolean; data: { cases: any[]; pagination?: { page: number; limit: number; total: number; totalPages: number } } }
+    | { cases: any[]; total?: number; page?: number; limit?: number; totalPages?: number }
+    | any[]
+  > => {
     try {
       const response = await axiosInstance.get('/cases', { params });
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('獲取案件列表失敗:', error);
       throw error;
     }
   },
 
-  getCaseById: async (id: string) => {
+  getCaseById: async (id: string): Promise<{ success?: boolean; data?: any } | any> => {
     try {
       const response = await axiosInstance.get(`/cases/${id}`);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('獲取案件詳情失敗:', error);
       throw error;
@@ -300,30 +315,30 @@ const api = {
     courtNumber?: string;
     totalFee?: number;
     paidAmount?: number;
-  }) => {
+  }): Promise<{ success?: boolean; data?: { case?: any } } | any> => {
     try {
       const response = await axiosInstance.post('/cases', data);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('創建案件失敗:', error);
       throw error;
     }
   },
 
-  updateCase: async (id: string, caseData: any) => {
+  updateCase: async (id: string, caseData: any): Promise<{ success?: boolean; data?: any } | any> => {
     try {
       const response = await axiosInstance.put(`/cases/${id}`, caseData);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('更新案件失敗:', error);
       throw error;
     }
   },
 
-  deleteCase: async (id: string) => {
+  deleteCase: async (id: string): Promise<{ success?: boolean; message?: string } | any> => {
     try {
       const response = await axiosInstance.delete(`/cases/${id}`);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('刪除案件失敗:', error);
       throw error;
@@ -336,50 +351,54 @@ const api = {
     page?: number;
     search?: string;
     name?: string;
-  }) => {
+  }): Promise<
+    | { success: boolean; data: { clients: any[]; pagination?: { page: number; limit: number; total: number; totalPages: number } } }
+    | { clients: any[]; total?: number; page?: number; limit?: number; totalPages?: number }
+    | any[]
+  > => {
     try {
       const response = await axiosInstance.get('/clients', { params });
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('獲取客戶列表失敗:', error);
       throw error;
     }
   },
 
-  getClient: async (id: string) => {
+  getClient: async (id: string): Promise<{ success?: boolean; data?: any } | any> => {
     try {
       const response = await axiosInstance.get(`/clients/${id}`);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('獲取客戶詳情失敗:', error);
       throw error;
     }
   },
 
-  createClient: async (data: any) => {
+  createClient: async (data: any): Promise<{ success?: boolean; data?: { client?: any } } | any> => {
     try {
       const response = await axiosInstance.post('/clients', data);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('創建客戶失敗:', error);
       throw error;
     }
   },
 
-  updateClient: async (id: string, data: any) => {
+  updateClient: async (id: string, data: any): Promise<{ success?: boolean; data?: any } | any> => {
     try {
       const response = await axiosInstance.put(`/clients/${id}`, data);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('更新客戶失敗:', error);
       throw error;
     }
   },
 
-  deleteClient: async (id: string) => {
+  deleteClient: async (id: string): Promise<{ success?: boolean; message?: string } | any> => {
     try {
       const response = await axiosInstance.delete(`/clients/${id}`);
-      return response.data;
+      return response.data as any;
     } catch (error) {
       console.error('刪除客戶失敗:', error);
       throw error;

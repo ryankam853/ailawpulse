@@ -30,11 +30,13 @@ import {
   MinusCircleOutlined,
   IdcardOutlined,
   HomeOutlined,
-  CalendarOutlined
+  CalendarOutlined,
+  FileOutlined
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import api from '../services/api';
+import { UserDto } from '../types/user';
 import { usePaginationWithURL } from '../hooks/usePaginationWithURL';
 import DynamicSelect from '../components/DynamicSelect';
 import debounce from 'lodash.debounce';
@@ -42,26 +44,20 @@ import { SidebarNavigation } from '../components/SidebarNavigation/SidebarNaviga
 import { navigationModules, navigationCategories } from '../components/SidebarNavigation/navigationConfig';
 import { useAuth } from '../contexts/AuthContext';
 import ErrorBoundary from '../components/ErrorBoundary';
+import UserDocumentList from '../components/UserDocuments/UserDocumentList';
+import { ActionButtons, CommonActions } from '../components/common/ActionButtons';
 
 const { Option } = Select;
 const { Search } = Input;
 
-interface User {
-  id: string;
-  username: string;
-  name: string;
-  email?: string;
-  role: 'ADMIN' | 'STAFF';
-  isLawyer: boolean;
-  // 新增的擴展欄位
+type User = UserDto & {
+  // 向後相容：頁面可能用到的可選欄位
   birthDate?: string;
   contactAddress?: string;
   phoneNumbers?: string[];
   idNumber?: string;
   idType?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+};
 
 interface UserResponse {
   users: User[];
@@ -161,6 +157,10 @@ const UserManagement: React.FC = () => {
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [adminPassword, setAdminPassword] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
+  
+  // 用戶文件管理相關狀態
+  const [isUserDocumentModalVisible, setIsUserDocumentModalVisible] = useState(false);
+  const [selectedUserForDocuments, setSelectedUserForDocuments] = useState<User | null>(null);
 
   // 使用分頁 Hook
   const {
@@ -225,95 +225,56 @@ const UserManagement: React.FC = () => {
       }
 
       if (roleFilter) {
-        params.role = roleFilter;
+        if (roleFilter === 'LAWYER') {
+          params.isLawyer = true;
+        } else {
+          params.role = roleFilter;
+        }
       }
 
       console.log('📤 fetchUsers 請求參數:', params);
       console.log('🔐 當前 token:', token ? 'exists' : 'missing');
       
       const response = await api.getUsers(params);
+      const resp: any = response as any;
       
       console.log('📥 fetchUsers 完整響應:', {
-        response,
-        type: typeof response,
-        isObject: typeof response === 'object' && response !== null,
-        keys: typeof response === 'object' ? Object.keys(response) : null
+        resp,
+        type: typeof resp,
+        isObject: typeof resp === 'object' && resp !== null,
+        keys: typeof resp === 'object' ? Object.keys(resp) : null
       });
       
-      // 嚴格的響應驗證和數據提取
-      let extractedUsers = [];
+      // 嚴格的響應驗證和數據提取（以類型守衛避免 union 屬性存取報錯）
+      let extractedUsers: any[] = [];
       let extractedTotal = 0;
       
-      // 檢查標準化響應格式
-      if (response && typeof response === 'object' && response.success && response.data) {
-        console.log('✅ 使用標準化響應格式');
-        const usersData = response.data.users;
-        const paginationData = response.data.pagination;
-        
-        console.log('📊 標準格式數據:', {
-          usersData,
-          usersType: typeof usersData,
-          usersIsArray: Array.isArray(usersData),
-          usersLength: usersData?.length,
-          paginationData
-        });
-        
+      if (Array.isArray(resp)) {
+        // 直接是用戶數組
+        extractedUsers = resp;
+        extractedTotal = resp.length;
+      } else if ('success' in resp && resp.success && resp.data) {
+        // 標準化格式 { success, data: { users, pagination } }
+        const usersData = resp.data?.users;
+        const paginationData = resp.data?.pagination;
         if (Array.isArray(usersData)) {
           extractedUsers = usersData;
-          extractedTotal = paginationData?.total || usersData.length;
-        } else {
-          console.error('❌ response.data.users is not array:', usersData);
-          extractedUsers = [];
-          extractedTotal = 0;
+          extractedTotal = paginationData?.total || usersData.length || 0;
         }
-      }
-      // 檢查簡化響應格式
-      else if (response && typeof response === 'object') {
-        console.log('🔄 嘗試簡化響應格式');
-        
-        // 檢查直接的 users 屬性
-        if (response.users && Array.isArray(response.users)) {
-          console.log('✅ 找到 response.users 數組');
-          extractedUsers = response.users;
-          extractedTotal = response.total || response.users.length;
-        }
-        // 檢查是否整個響應就是用戶數組
-        else if (Array.isArray(response)) {
-          console.log('✅ 響應本身是數組');
-          extractedUsers = response;
-          extractedTotal = response.length;
-        }
-        // 檢查其他可能的數組屬性
-        else if (response.data && Array.isArray(response.data)) {
-          console.log('✅ 找到 response.data 數組');
-          extractedUsers = response.data;
-          extractedTotal = response.total || response.data.length;
-        }
-        // 檢查是否有其他常見的數組屬性
-        else if (response.items && Array.isArray(response.items)) {
-          console.log('✅ 找到 response.items 數組');
-          extractedUsers = response.items;
-          extractedTotal = response.total || response.items.length;
-        }
-        else {
-          console.error('❌ 無法從響應中提取用戶數組:', {
-            response,
-            hasUsers: 'users' in response,
-            hasData: 'data' in response,
-            hasItems: 'items' in response,
-            responseKeys: Object.keys(response)
-          });
-          extractedUsers = [];
-          extractedTotal = 0;
-        }
-      }
-      else {
-        console.error('❌ 無效的響應格式:', {
-          response,
-          type: typeof response,
-          isNull: response === null,
-          isUndefined: response === undefined
-        });
+      } else if ('users' in resp && Array.isArray(resp.users)) {
+        // 簡化格式 { users, total? }
+        extractedUsers = resp.users;
+        extractedTotal = ('total' in resp && typeof resp.total === 'number') ? resp.total : resp.users.length;
+      } else if ('data' in resp && Array.isArray(resp.data)) {
+        // 其他格式 { data: [...] }
+        extractedUsers = resp.data;
+        extractedTotal = ('total' in resp && typeof resp.total === 'number') ? resp.total : resp.data.length;
+      } else if ('items' in resp && Array.isArray(resp.items)) {
+        // 其他格式 { items: [...] }
+        extractedUsers = resp.items;
+        extractedTotal = ('total' in resp && typeof resp.total === 'number') ? resp.total : resp.items.length;
+      } else {
+        console.warn('⚠️ 無法識別的響應格式，將回退為空陣列');
         extractedUsers = [];
         extractedTotal = 0;
       }
@@ -328,6 +289,12 @@ const UserManagement: React.FC = () => {
       // 確保設置的數據是數組
       setUsers(Array.isArray(extractedUsers) ? extractedUsers : []);
       setTotal(typeof extractedTotal === 'number' ? extractedTotal : 0);
+      
+      // 更新分頁信息到 URL
+      updateURLParams({
+        page: pagination.current,
+        pageSize: pagination.pageSize
+      });
     } catch (error: any) {
       console.error('獲取用戶列表失敗:', error);
       
@@ -357,7 +324,7 @@ const UserManagement: React.FC = () => {
       searchQuery,
       roleFilter
     });
-    if (pagination.current && pagination.pageSize) {
+    if (pagination.current > 0 && pagination.pageSize > 0) {
       fetchUsers();
     }
   }, [pagination.current, pagination.pageSize, searchQuery, roleFilter]);
@@ -386,8 +353,19 @@ const UserManagement: React.FC = () => {
       fetchUsers();
     } catch (error: any) {
       console.error('操作失敗:', error);
-      const errorMessage = error.response?.data?.message || '操作失敗';
-      message.error(errorMessage);
+      
+      // 處理驗證錯誤，顯示具體的錯誤信息
+      if (error.response?.data?.error?.details?.fields) {
+        const validationErrors = error.response.data.error.details.fields;
+        const errorMessages = validationErrors.map((field: any) => field.message).join('；');
+        message.error(`驗證失敗：${errorMessages}`);
+      } else if (error.response?.data?.error?.message) {
+        message.error(`操作失敗：${error.response.data.error.message}`);
+      } else if (error.response?.data?.message) {
+        message.error(`操作失敗：${error.response.data.message}`);
+      } else {
+        message.error('操作失敗，請檢查輸入資料');
+      }
     }
   };
 
@@ -413,6 +391,15 @@ const UserManagement: React.FC = () => {
 
     setDeleteLoading(true);
     try {
+      // 檢查令牌是否存在
+      const token = localStorage.getItem('token');
+      console.log('🔐 刪除用戶前檢查令牌:', token ? '存在' : '不存在');
+      
+      if (!token) {
+        message.error('認證令牌不存在，請重新登錄');
+        return;
+      }
+
       // 傳遞管理員密碼進行驗證
       await api.deleteUser(deletingUser.id, adminPassword);
       message.success('用戶刪除成功');
@@ -422,8 +409,27 @@ const UserManagement: React.FC = () => {
       fetchUsers();
     } catch (error: any) {
       console.error('刪除失敗:', error);
-      const errorMessage = error.response?.data?.message || '刪除失敗';
-      message.error(errorMessage);
+      console.error('錯誤詳情:', {
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message
+      });
+      
+      // 獲取錯誤信息，支持標準化和舊格式
+      const errorMessage = error.response?.data?.error?.message || 
+                           error.response?.data?.message || 
+                           error.message || 
+                           '刪除失敗';
+      
+      // 如果是認證令牌錯誤（但不是管理員密碼錯誤），提示重新登錄
+      if ((errorMessage.includes('認證令牌') || errorMessage.includes('無效的認證令牌')) && 
+          !errorMessage.includes('管理員密碼錯誤')) {
+        message.error('認證失效，請重新登錄');
+        localStorage.removeItem('token');
+        // 可以在這裡添加跳轉到登錄頁面的邏輯
+      } else {
+        message.error(errorMessage);
+      }
     } finally {
       setDeleteLoading(false);
     }
@@ -439,6 +445,17 @@ const UserManagement: React.FC = () => {
       phoneNumbers: user.phoneNumbers || []
     });
     setIsModalVisible(true);
+  };
+  
+  // 查看用戶文件管理
+  const handleViewUserDocuments = (user: User) => {
+    setSelectedUserForDocuments(user);
+    setIsUserDocumentModalVisible(true);
+  };
+
+  const handleCloseUserDocuments = () => {
+    setIsUserDocumentModalVisible(false);
+    setSelectedUserForDocuments(null);
   };
 
   const roleColorMap = {
@@ -517,33 +534,23 @@ const UserManagement: React.FC = () => {
       width: 180,
       fixed: 'right',
       render: (_: any, record: User) => (
-        <Space>
-          <Button
-            type="default"
-            size="small"
-            icon={<EyeOutlined />}
-            onClick={() => handleView(record)}
-          >
-            查看
-          </Button>
-          <Button
-            type="primary"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => handleEdit(record)}
-          >
-            編輯
-          </Button>
-          <Button
-            type="primary"
-            danger
-            size="small"
-            icon={<DeleteOutlined />}
-            onClick={() => handleDeleteConfirm(record)}
-          >
-            刪除
-          </Button>
-        </Space>
+        <ActionButtons
+          size="small"
+          actions={[
+            CommonActions.View(() => handleView(record)),
+            CommonActions.PersonalDocuments(() => handleViewUserDocuments(record)),
+            CommonActions.Edit(() => handleEdit(record)),
+            {
+              key: 'delete',
+              type: 'primary',
+              icon: <DeleteOutlined />,
+              text: '刪除',
+              onClick: () => handleDeleteConfirm(record),
+              danger: true,
+              tooltip: '刪除用戶'
+            }
+          ]}
+        />
       ),
     },
   ];
@@ -594,6 +601,7 @@ const UserManagement: React.FC = () => {
               >
                 <Option value="ADMIN">管理員</Option>
                 <Option value="STAFF">職員</Option>
+                <Option value="LAWYER">律師</Option>
               </Select>
             </Col>
             <Col span={14} style={{ textAlign: 'right' }}>
@@ -702,7 +710,12 @@ const UserManagement: React.FC = () => {
                   name="username"
                   rules={[
                     { required: true, message: '請輸入用戶名' },
-                    { min: 3, message: '用戶名至少 3 個字符' }
+                    { min: 3, message: '用戶名至少 3 個字符' },
+                    { max: 20, message: '用戶名最多 20 個字符' },
+                    { 
+                      pattern: /^[a-zA-Z0-9_]+$/, 
+                      message: '用戶名只能包含字母、數字和下劃線' 
+                    }
                   ]}
                 >
                   <Input 
@@ -731,7 +744,11 @@ const UserManagement: React.FC = () => {
                   name="password"
                   rules={editingUser ? [] : [
                     { required: true, message: '請輸入密碼' },
-                    { min: 6, message: '密碼至少 6 個字符' }
+                    { min: 6, message: '密碼至少 6 個字符' },
+                    { 
+                      pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 
+                      message: '密碼必須包含大小寫字母和數字' 
+                    }
                   ]}
                 >
                   <Input.Password 
@@ -849,7 +866,30 @@ const UserManagement: React.FC = () => {
                         <Form.Item
                           {...restField}
                           name={[name]}
-                          rules={[{ pattern: /^[0-9\-+\s()]+$/, message: '請輸入有效的電話號碼' }]}
+                          rules={[
+                            { 
+                              min: 8, 
+                              message: '電話號碼至少需要8位字符' 
+                            },
+                            { 
+                              max: 20, 
+                              message: '電話號碼不能超過20位字符' 
+                            },
+                            { 
+                              pattern: /^[0-9\-+\s()]+$/, 
+                              message: '電話號碼只能包含數字、+、-、空格和括號' 
+                            },
+                            {
+                              validator: (_, value) => {
+                                if (!value) return Promise.resolve();
+                                const digits = value.replace(/[^0-9]/g, '');
+                                if (digits.length < 8) {
+                                  return Promise.reject(new Error('電話號碼的數字部分至少需要8位'));
+                                }
+                                return Promise.resolve();
+                              }
+                            }
+                          ]}
                           style={{ margin: 0, flex: 1 }}
                         >
                           <Input 
@@ -1016,6 +1056,28 @@ const UserManagement: React.FC = () => {
                 />
               </Form.Item>
             </div>
+          )}
+        </Modal>
+
+        {/* 用戶文件管理 Modal */}
+        <Modal
+          title="用戶個人文件管理"
+          open={isUserDocumentModalVisible}
+          onCancel={handleCloseUserDocuments}
+          footer={null}
+          width={1400}
+          style={{ top: 20 }}
+        >
+          {selectedUserForDocuments && user && (
+            <UserDocumentList
+              userData={{
+                id: selectedUserForDocuments.id,
+                name: selectedUserForDocuments.name,
+                username: selectedUserForDocuments.username
+              }}
+              currentUserId={user.id}
+              currentUserRole={user.role}
+            />
           )}
         </Modal>
       </div>

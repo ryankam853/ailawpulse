@@ -12,8 +12,8 @@ import {
   getDocumentTypeStats,
   getDocumentStats
 } from '../controllers/documentController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { LogAction, LogModule } from '@prisma/client';
 
 const router = Router();

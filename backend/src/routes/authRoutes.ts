@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { logout } from '../controllers/userController';
 import { login, getCurrentUser } from '../controllers/authController';
-import { authenticateToken } from '../middleware/auth';
-import { logLogin, logLogout } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logLogin, logLogout } from '../middlewares/activityLogMiddleware';
 import { validateRequest, authValidationSchemas } from '../middlewares/validation';
 
 const router = Router();

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { createUser, getAllUsers, updateUser, deleteUser, getLawyers } from '../controllers/userController';
 import { login } from '../controllers/authController';
-import { authenticateToken, requireAdmin } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken, requireAdmin } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, userValidationSchemas } from '../middlewares/validation';
 import { LogAction, LogModule } from '../types/database';
 

@@ -1,17 +1,13 @@
 import { useState, useCallback, useEffect } from 'react';
 import { message } from 'antd';
 import api from '../services/api';
-import { 
-  UserModel, 
-  CreateUserInput, 
-  UpdateUserInput, 
-  PaginatedResponse,
-  ApiResponse,
-  UserQueryParams
-} from '../types/user';
+import type { UserDto } from '../types/user';
+import type { paths, components } from '../types/api';
+type ApiUser = components['schemas']['User'];
+type GetUsers200 = paths['/api/users']['get']['responses']['200']['content']['application/json'];
 
 export const useUserManagement = () => {
-  const [users, setUsers] = useState<UserModel[]>([]);
+  const [users, setUsers] = useState<ApiUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -20,17 +16,23 @@ export const useUserManagement = () => {
     totalPages: 0
   });
 
-  const fetchUsers = useCallback(async (params: UserQueryParams = {}) => {
+  const fetchUsers = useCallback(async (params: any = {}) => {
     try {
       setLoading(true);
       const response = await api.get('/users', { params });
-      
-      if (response.data.success) {
-        const result = response.data.data as PaginatedResponse<UserModel>;
-        setUsers(result.data);
-        setPagination(result.pagination);
+      const payload = response.data as any as GetUsers200 | any;
+      if ((payload as any).success && (payload as any).data?.users) {
+        setUsers((payload as any).data.users as ApiUser[]);
+        const p = (payload as any).data.pagination;
+        if (p) setPagination({ page: p.page, limit: p.limit, total: p.total, totalPages: p.totalPages });
+      } else if (Array.isArray(payload)) {
+        setUsers(payload as ApiUser[]);
+        setPagination(prev => ({ ...prev, total: payload.length }));
+      } else if ((payload as any).users) {
+        setUsers((payload as any).users as ApiUser[]);
+        setPagination(prev => ({ ...prev, total: (payload as any).total || (payload as any).users.length }));
       } else {
-        message.error(response.data.error?.message || '獲取用戶列表失敗');
+        message.error('獲取用戶列表失敗');
       }
     } catch (error: any) {
       message.error('獲取用戶列表失敗');
@@ -40,17 +42,17 @@ export const useUserManagement = () => {
     }
   }, []);
 
-  const createUser = useCallback(async (userData: CreateUserInput): Promise<boolean> => {
+  const createUser = useCallback(async (userData: any): Promise<boolean> => {
     try {
       const response = await api.post('/users/register', userData);
       
-      if (response.data.success) {
+      if (response.data?.success) {
         message.success('用戶創建成功');
         // 重新獲取用戶列表
         await fetchUsers({ page: 1 });
         return true;
       } else {
-        message.error(response.data.error?.message || '用戶創建失敗');
+        message.error(response.data?.error?.message || '用戶創建失敗');
         return false;
       }
     } catch (error: any) {
@@ -62,17 +64,17 @@ export const useUserManagement = () => {
     }
   }, [fetchUsers]);
 
-  const updateUser = useCallback(async (id: string, userData: UpdateUserInput): Promise<boolean> => {
+  const updateUser = useCallback(async (id: string, userData: any): Promise<boolean> => {
     try {
       const response = await api.put(`/users/${id}`, userData);
       
-      if (response.data.success) {
+      if (response.data?.success) {
         message.success('用戶更新成功');
         // 重新獲取用戶列表
         await fetchUsers({ page: pagination.page });
         return true;
       } else {
-        message.error(response.data.error?.message || '用戶更新失敗');
+        message.error(response.data?.error?.message || '用戶更新失敗');
         return false;
       }
     } catch (error: any) {
@@ -90,13 +92,13 @@ export const useUserManagement = () => {
         data: { adminPassword }
       });
       
-      if (response.data.success) {
+      if (response.data?.success) {
         message.success('用戶刪除成功');
         // 重新獲取用戶列表
         await fetchUsers({ page: pagination.page });
         return true;
       } else {
-        message.error(response.data.error?.message || '用戶刪除失敗');
+        message.error(response.data?.error?.message || '用戶刪除失敗');
         return false;
       }
     } catch (error: any) {
@@ -108,14 +110,14 @@ export const useUserManagement = () => {
     }
   }, [fetchUsers, pagination.page]);
 
-  const getUserById = useCallback(async (id: string): Promise<UserModel | null> => {
+  const getUserById = useCallback(async (id: string): Promise<ApiUser | null> => {
     try {
       const response = await api.get(`/users/${id}`);
       
-      if (response.data.success) {
-        return response.data.data as UserModel;
+      if (response.data?.success) {
+        return response.data.data as ApiUser;
       } else {
-        message.error(response.data.error?.message || '獲取用戶信息失敗');
+        message.error(response.data?.error?.message || '獲取用戶信息失敗');
         return null;
       }
     } catch (error: any) {
@@ -127,17 +129,17 @@ export const useUserManagement = () => {
     }
   }, []);
 
-  const searchUsers = useCallback(async (searchQuery: string): Promise<UserModel[]> => {
+  const searchUsers = useCallback(async (searchQuery: string): Promise<ApiUser[]> => {
     try {
       const response = await api.get('/users', { 
         params: { search: searchQuery, limit: 20 } 
       });
       
-      if (response.data.success) {
-        const result = response.data.data as PaginatedResponse<UserModel>;
-        return result.data;
+      if (response.data?.success) {
+        const result = response.data.data as { users: ApiUser[] } & { pagination?: any };
+        return result.users;
       } else {
-        message.error(response.data.error?.message || '搜索用戶失敗');
+        message.error(response.data?.error?.message || '搜索用戶失敗');
         return [];
       }
     } catch (error: any) {
@@ -146,14 +148,14 @@ export const useUserManagement = () => {
     }
   }, []);
 
-  const getLawyers = useCallback(async (): Promise<UserModel[]> => {
+  const getLawyers = useCallback(async (): Promise<ApiUser[]> => {
     try {
       const response = await api.get('/users/lawyers');
       
-      if (response.data.success) {
+      if (response.data?.success) {
         return Array.isArray(response.data.data) ? response.data.data : response.data;
       } else {
-        message.error(response.data.error?.message || '獲取律師列表失敗');
+        message.error(response.data?.error?.message || '獲取律師列表失敗');
         return [];
       }
     } catch (error: any) {

@@ -7,8 +7,8 @@ import {
   deleteMeeting,
   getMeetingTypeStats
 } from '../controllers/meetingController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, meetingValidationSchemas } from '../middlewares/validation';
 import { LogAction, LogModule } from '@prisma/client';
 

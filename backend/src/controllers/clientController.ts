@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest } from '../middlewares/auth';
 import { prisma } from '../utils/prisma';
 import { logger } from '../utils/logger';
 import { AppError, ErrorCode, createError } from '../middlewares/errorHandler';
@@ -365,7 +365,16 @@ export const createClient = async (req: AuthenticatedRequest, res: Response) => 
     res.status(201).json(client);
   } catch (error) {
     logger.error('Error creating client:', error);
-    throw error;
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_CREATE_ERROR',
+        message: '創建客戶失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -436,7 +445,16 @@ export const getClients = async (req: AuthenticatedRequest, res: Response) => {
     });
   } catch (error) {
     logger.error('Error fetching clients:', error);
-    throw error;
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_LIST_ERROR',
+        message: '獲取客戶列表失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -448,12 +466,29 @@ export const getClient = async (req: AuthenticatedRequest, res: Response) => {
       where: { id }
     });
     if (!client) {
-      throw createError.notFound('找不到客戶');
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: '找不到客戶',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      });
     }
     res.json(client);
   } catch (error) {
     logger.error('取得客戶失敗:', error);
-    throw error;
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_DETAIL_ERROR',
+        message: '取得客戶失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -513,10 +548,26 @@ export const updateClient = async (req: AuthenticatedRequest, res: Response) => 
   } catch (error) {
     logger.error('Error updating client:', error);
     if (error instanceof Error && error.message.includes('Record to update not found')) {
-      throw createError.notFound('客戶不存在');
-    } else {
-      throw error;
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: '客戶不存在',
+          timestamp: new Date().toISOString()
+        },
+        timestamp: new Date().toISOString()
+      });
     }
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_UPDATE_ERROR',
+        message: '更新客戶失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -530,7 +581,16 @@ export const deleteClient = async (req: AuthenticatedRequest, res: Response) => 
     res.status(204).send();
   } catch (error) {
     logger.error('刪除客戶失敗:', error);
-    throw createError.internalError('刪除客戶失敗');
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_DELETE_ERROR',
+        message: '刪除客戶失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -567,7 +627,16 @@ export const checkClientConflict = async (req: AuthenticatedRequest, res: Respon
     res.json({ hasConflict: false });
   } catch (error) {
     logger.error('檢查客戶衝突失敗:', error);
-    throw createError.internalError('檢查客戶衝突失敗');
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_CONFLICT_ERROR',
+        message: '檢查客戶衝突失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -652,7 +721,16 @@ export const getClientRelatedCases = async (req: AuthenticatedRequest, res: Resp
     res.json(allCases);
   } catch (error) {
     logger.error('獲取客戶關聯案件失敗:', error);
-    throw createError.internalError('獲取客戶關聯案件失敗');
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_RELATED_CASES_ERROR',
+        message: '獲取客戶關聯案件失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 }; 
 
@@ -732,7 +810,16 @@ export const uploadWechatQrCode = async (req: AuthenticatedRequest, res: Respons
     });
   } catch (error) {
     logger.error('上傳客戶微信二維碼失敗:', error);
-    throw createError.internalError('上傳失敗');
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_QR_UPLOAD_ERROR',
+        message: '上傳失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 };
 
@@ -782,6 +869,15 @@ export const deleteWechatQrCode = async (req: AuthenticatedRequest, res: Respons
     res.json({ success: true, message: '微信二維碼刪除成功' });
   } catch (error) {
     logger.error('刪除客戶微信二維碼失敗:', error);
-    throw createError.internalError('刪除失敗');
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'CLIENT_QR_DELETE_ERROR',
+        message: '刪除失敗',
+        details: error instanceof Error ? error.message : '未知錯誤',
+        timestamp: new Date().toISOString()
+      },
+      timestamp: new Date().toISOString()
+    });
   }
 }; 

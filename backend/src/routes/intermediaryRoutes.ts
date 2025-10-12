@@ -7,8 +7,8 @@ import {
   deleteIntermediary,
   getActiveIntermediaries
 } from '../controllers/intermediaryController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, intermediaryValidationSchemas } from '../middlewares/validation';
 import { LogAction, LogModule } from '@prisma/client';
 

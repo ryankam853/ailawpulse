@@ -64,6 +64,7 @@ import { formatDate, formatFileSize } from '../utils/dateUtils';
 import styled from 'styled-components';
 import { SidebarNavigation } from '../components/SidebarNavigation/SidebarNavigation';
 import { navigationModules, navigationCategories } from '../components/SidebarNavigation/navigationConfig';
+import { ActionButtons, CommonActions } from '../components/common/ActionButtons';
 
 const { Option } = Select;
 const { TextArea, Search } = Input;
@@ -463,36 +464,21 @@ const DocumentManagement: React.FC = () => {
       title: '操作',
       key: 'action',
       render: (record: Document) => (
-        <Space>
-          <Tooltip title="預覽">
-            <Button
-              type="text"
-              icon={<EyeOutlined />}
-              onClick={() => handlePreview(record)}
-            />
-          </Tooltip>
-          <Tooltip title="下載">
-            <Button
-              type="text"
-              icon={<DownloadOutlined />}
-              onClick={() => handleDownload(record)}
-            />
-          </Tooltip>
-          <Tooltip title="刪除">
-            <Popconfirm
-              title="確定要刪除這個文件嗎？"
-              onConfirm={() => handleDelete(record.id)}
-              okText="確定"
-              cancelText="取消"
-            >
-              <Button
-                type="text"
-                danger
-                icon={<DeleteOutlined />}
-              />
-            </Popconfirm>
-          </Tooltip>
-        </Space>
+        <ActionButtons
+          size="small"
+          actions={[
+            {
+              key: 'preview',
+              type: 'link',
+              icon: <EyeOutlined />,
+              text: '預覽',
+              onClick: () => handlePreview(record),
+              tooltip: '預覽文件'
+            },
+            CommonActions.Download(() => handleDownload(record)),
+            CommonActions.Delete(() => handleDelete(record.id), false, `確定要刪除文件「${record.title}」嗎？`)
+          ]}
+        />
       ),
     },
   ];

@@ -8,6 +8,7 @@ const CaseManagement = lazy(() => import('../pages/CaseManagement'));
 const CaseDetail = lazy(() => import('../pages/CaseDetail'));
 const ClientManagement = lazy(() => import('../pages/ClientManagement'));
 const UserManagement = lazy(() => import('../pages/UserManagement'));
+const DepartmentManagement = lazy(() => import('../pages/DepartmentManagement'));
 const ExpenseManagement = lazy(() => import('../pages/ExpenseManagement'));
 const FinancialManagement = lazy(() => import('../pages/FinancialManagement'));
 const IntermediaryManagement = lazy(() => import('../pages/IntermediaryManagement'));
@@ -202,6 +203,16 @@ export const adminRoutes: RouteConfig[] = [
     requireAdmin: true,
     meta: {
       title: '用戶管理'
+    }
+  },
+  {
+    path: '/departments',
+    element: createAuthRoute(DepartmentManagement, true),
+    requireAuth: true,
+    requireAdmin: true,
+    meta: {
+      title: '部門管理',
+      description: '管理部門組織架構和用戶分配'
     }
   },
   {

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { LogAction, LogModule, LogStatus } from '@prisma/client';
 import { logger } from '../utils/logger';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest } from '../middlewares/auth';
 import { PDFService } from '../services/pdfService';
 import { createActivityLog } from '../services/activityLogService';
 import { prisma } from '../utils/prisma';

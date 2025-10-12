@@ -1,6 +1,6 @@
 import express from 'express';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, validateParams, validateQuery, reserveValidationSchemas, commonValidationSchemas, validationRules } from '../middlewares/validation';
 import { z } from 'zod';
 import { LogAction, LogModule } from '@prisma/client';

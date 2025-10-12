@@ -9,7 +9,12 @@ import {
   UploadOutlined,
   ReloadOutlined,
   ExportOutlined,
-  ImportOutlined
+  ImportOutlined,
+  FileOutlined,
+  LinkOutlined,
+  SearchOutlined,
+  SettingOutlined,
+  UserOutlined
 } from '@ant-design/icons';
 import styled from 'styled-components';
 
@@ -115,24 +120,26 @@ export const CommonActions = {
 
   Edit: (onClick: () => void, disabled = false): ActionButton => ({
     key: 'edit',
-    type: 'default',
+    type: 'primary',
     icon: <EditOutlined />,
     text: '編輯',
     onClick,
-    disabled
+    disabled,
+    tooltip: '編輯信息'
   }),
 
-  Delete: (onClick: () => void, disabled = false): ActionButton => ({
+  Delete: (onClick: () => void, disabled = false, confirmTitle = '確定要刪除嗎？'): ActionButton => ({
     key: 'delete',
-    type: 'default',
+    type: 'primary',
     icon: <DeleteOutlined />,
     text: '刪除',
     onClick,
     disabled,
     danger: true,
+    tooltip: '刪除項目',
     confirm: {
-      title: '確定要刪除嗎？',
-      description: '此操作無法撤銷',
+      title: confirmTitle,
+      description: '此操作無法撤銷，請謹慎操作！',
       okText: '確定刪除',
       cancelText: '取消'
     }
@@ -144,7 +151,8 @@ export const CommonActions = {
     icon: <EyeOutlined />,
     text: '查看',
     onClick,
-    disabled
+    disabled,
+    tooltip: '查看詳情'
   }),
 
   Refresh: (onClick: () => void, loading = false): ActionButton => ({
@@ -172,6 +180,83 @@ export const CommonActions = {
     text: '導入',
     onClick,
     disabled
+  }),
+
+  // 文件管理按鈕
+  Documents: (onClick: () => void, disabled = false): ActionButton => ({
+    key: 'documents',
+    type: 'link',
+    icon: <FileOutlined />,
+    text: '文件管理',
+    onClick,
+    disabled,
+    tooltip: '管理相關文件'
+  }),
+
+  // 個人文件按鈕
+  PersonalDocuments: (onClick: () => void, disabled = false): ActionButton => ({
+    key: 'personalDocuments',
+    type: 'link',
+    icon: <FileOutlined />,
+    text: '個人文件',
+    onClick,
+    disabled,
+    tooltip: '管理個人文件'
+  }),
+
+  // 關聯案件按鈕
+  RelatedCases: (onClick: () => void, disabled = false): ActionButton => ({
+    key: 'relatedCases',
+    type: 'link',
+    icon: <LinkOutlined />,
+    text: '關聯案件',
+    onClick,
+    disabled,
+    tooltip: '查看關聯案件'
+  }),
+
+  // 下載按鈕
+  Download: (onClick: () => void, disabled = false): ActionButton => ({
+    key: 'download',
+    type: 'link',
+    icon: <DownloadOutlined />,
+    text: '下載',
+    onClick,
+    disabled,
+    tooltip: '下載文件'
+  }),
+
+  // 上傳按鈕
+  Upload: (onClick: () => void, disabled = false): ActionButton => ({
+    key: 'upload',
+    type: 'primary',
+    icon: <UploadOutlined />,
+    text: '上傳',
+    onClick,
+    disabled,
+    tooltip: '上傳文件'
+  }),
+
+  // 搜索按鈕
+  Search: (onClick: () => void, disabled = false): ActionButton => ({
+    key: 'search',
+    type: 'default',
+    icon: <SearchOutlined />,
+    text: '搜索',
+    onClick,
+    disabled,
+    tooltip: '搜索內容'
+  }),
+
+  // 設置按鈕
+  Settings: (onClick: () => void, disabled = false): ActionButton => ({
+    key: 'settings',
+    type: 'default',
+    icon: <SettingOutlined />,
+    text: '設置',
+    onClick,
+    disabled,
+    tooltip: '系統設置'
   })
 };
 

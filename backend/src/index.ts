@@ -9,6 +9,7 @@ import { clientRoutes } from './routes/clientRoutes';
 import { caseRoutes } from './routes/caseRoutes';
 import { taskRoutes } from './routes/taskRoutes';
 import { documentRoutes } from './routes/documentRoutes';
+import { userDocumentRoutes } from './routes/userDocumentRoutes';
 import { meetingRoutes } from './routes/meetingRoutes';
 import { expenseRoutes } from './routes/expenseRoutes';
 import { financialRoutes } from './routes/financialRoutes';
@@ -48,6 +49,7 @@ import notificationRoutes from './routes/notificationRoutes';
 import knowledgeRoutes from './routes/knowledgeRoutes';
 import healthRoutes from './routes/healthRoutes';
 import systemPerformanceRoutes from './routes/systemPerformanceRoutes';
+import { departmentRoutes } from './routes/departmentRoutes';
 import { performanceMonitoringMiddleware } from './services/performanceService';
 import { prisma } from './utils/prisma';
 
@@ -89,6 +91,10 @@ if (!require('fs').existsSync(uploadDir)) {
 
 // Swagger UI
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// 提供 JSON 規格，供 openapi-typescript 生成型別
+app.get('/api-docs.json', (req, res) => {
+  res.json(swaggerSpec);
+});
 
 // 靜態文件服務 - uploads 目錄（必須在路由配置之前）
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -101,10 +107,12 @@ app.use('/api/health', healthRoutes);
 app.use('/api/system-performance', systemPerformanceRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/departments', departmentRoutes);
 app.use('/api/clients', clientRoutes);
 app.use('/api/cases', caseRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/documents', documentRoutes);
+app.use('/api/user-documents', userDocumentRoutes);
 app.use('/api/meetings', meetingRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/financial', financialRoutes);

@@ -12,6 +12,7 @@ export const validationRules = {
   email: z.string()
     .email('無效的郵箱格式')
     .max(255, '郵箱長度不能超過255個字符')
+    .nullable()
     .optional(),
   
   password: z.string()
@@ -24,14 +25,28 @@ export const validationRules = {
   
   idNumber: z.string()
     .regex(/^[a-zA-Z0-9]{8,12}$/, '身份證號必須是8-12位字母或數字')
+    .nullable()
     .optional(),
   
   phone: z.string()
-    .regex(/^[0-9+\-\s()]{8,20}$/, '電話號碼格式無效')
+    .min(8, '電話號碼至少需要8位字符')
+    .max(20, '電話號碼不能超過20位字符')
+    .regex(/^[0-9+\-\s()]+$/, '電話號碼只能包含數字、+、-、空格和括號')
+    .refine((val) => {
+      // 檢查是否包含至少一個數字
+      return /[0-9]/.test(val);
+    }, '電話號碼必須包含至少一個數字')
+    .refine((val) => {
+      // 檢查數字部分是否足夠
+      const digits = val.replace(/[^0-9]/g, '');
+      return digits.length >= 8;
+    }, '電話號碼的數字部分至少需要8位')
+    .nullable()
     .optional(),
   
   address: z.string()
     .max(500, '地址長度不能超過500個字符')
+    .nullable()
     .optional(),
   
   caseName: z.string()
@@ -109,7 +124,7 @@ export const clientValidationSchemas = {
     idNumber: validationRules.idNumber.refine(val => val && val.length > 0, {
       message: '身份證號為必填'
     }),
-    birthDate: z.string().datetime(),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '出生日期格式必須為 YYYY-MM-DD'),
     source: z.string().max(100, '客戶來源不能超過100個字符')
   }),
 
@@ -122,7 +137,7 @@ export const clientValidationSchemas = {
     bankAccount: z.string().max(50).optional(),
     wechatId: z.string().max(50).optional(),
     idNumber: validationRules.idNumber,
-    birthDate: z.string().datetime().optional(),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '出生日期格式必須為 YYYY-MM-DD').nullable().optional(),
     source: z.string().max(100).optional()
   })
 };
@@ -173,11 +188,11 @@ export const userValidationSchemas = {
     email: validationRules.email,
     role: z.enum(['ADMIN', 'LAWYER', 'STAFF']),
     isLawyer: z.boolean().default(false),
-    birthDate: z.string().datetime().optional(),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '出生日期格式必須為 YYYY-MM-DD').nullable().optional(),
     contactAddress: validationRules.address,
     phoneNumbers: z.array(validationRules.phone).optional(),
     idNumber: validationRules.idNumber,
-    idType: z.string().optional()
+    idType: z.string().nullable().optional()
   }),
 
   update: z.object({
@@ -185,11 +200,11 @@ export const userValidationSchemas = {
     email: validationRules.email,
     role: z.enum(['ADMIN', 'LAWYER', 'STAFF']).optional(),
     isLawyer: z.boolean().optional(),
-    birthDate: z.string().datetime().optional(),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '出生日期格式必須為 YYYY-MM-DD').nullable().optional(),
     contactAddress: validationRules.address,
     phoneNumbers: z.array(validationRules.phone).optional(),
     idNumber: validationRules.idNumber,
-    idType: z.string().optional()
+    idType: z.string().nullable().optional()
   }),
 
   updatePassword: z.object({
@@ -980,7 +995,112 @@ export const validateFileUpload = (allowedTypes: string[], maxSize: number) => {
   };
 };
 
+// ==================== 部門驗證規則 ====================
+export const departmentValidationSchemas = {
+  // 創建部門
+  create: z.object({
+    body: z.object({
+      name: z.string()
+        .min(2, '部門名稱至少2個字符')
+        .max(100, '部門名稱最多100個字符')
+        .regex(/^[\u4e00-\u9fa5a-zA-Z0-9\s]+$/, '部門名稱只能包含中文、英文、數字和空格'),
+      code: z.string()
+        .regex(/^[A-Z0-9_]{2,20}$/, '部門代碼格式不正確（2-20位大寫字母、數字或下劃線）')
+        .optional(),
+      description: z.string()
+        .max(500, '描述長度不能超過500個字符')
+        .optional(),
+      parentId: validationRules.uuid.optional(),
+      order: z.number().int().min(0).optional()
+    })
+  }),
+
+  // 更新部門
+  update: z.object({
+    params: z.object({
+      id: validationRules.uuid
+    }),
+    body: z.object({
+      name: z.string()
+        .min(2, '部門名稱至少2個字符')
+        .max(100, '部門名稱最多100個字符')
+        .regex(/^[\u4e00-\u9fa5a-zA-Z0-9\s]+$/, '部門名稱只能包含中文、英文、數字和空格')
+        .optional(),
+      code: z.string()
+        .regex(/^[A-Z0-9_]{2,20}$/, '部門代碼格式不正確（2-20位大寫字母、數字或下劃線）')
+        .optional(),
+      description: z.string()
+        .max(500, '描述長度不能超過500個字符')
+        .optional(),
+      parentId: validationRules.uuid.nullable().optional(),
+      order: z.number().int().min(0).optional(),
+      isActive: z.boolean().optional()
+    })
+  }),
+
+  // 移動部門
+  move: z.object({
+    params: z.object({
+      id: validationRules.uuid
+    }),
+    body: z.object({
+      newParentId: validationRules.uuid.nullable().optional(),
+      newOrder: z.number().int().min(0).optional()
+    })
+  }),
+
+  // 分配用戶到部門
+  assignUser: z.object({
+    body: z.object({
+      userId: validationRules.uuid,
+      departmentId: validationRules.uuid,
+      role: z.string().max(50).optional(),
+      isPrimary: z.boolean().optional()
+    })
+  }),
+
+  // 批量分配用戶到部門
+  batchAssignUsers: z.object({
+    body: z.object({
+      userIds: z.array(validationRules.uuid).min(1, '至少需要一個用戶ID'),
+      departmentId: validationRules.uuid,
+      role: z.string().max(50).optional(),
+      isPrimary: z.boolean().optional()
+    })
+  }),
+
+  // 設置部門負責人
+  setManager: z.object({
+    body: z.object({
+      userId: validationRules.uuid,
+      departmentId: validationRules.uuid,
+      title: z.string().max(100).optional(),
+      startDate: z.string().datetime().optional()
+    })
+  }),
+
+  // 查詢參數
+  query: z.object({
+    query: z.object({
+      page: z.coerce.number().int().positive().default(1),
+      limit: z.coerce.number().int().positive().min(1).max(100).default(50),
+      search: z.string().max(100).optional(),
+      parentId: z.string().optional(),
+      isActive: z.enum(['true', 'false']).optional(),
+      level: z.coerce.number().int().positive().optional()
+    }).optional()
+  })
+};
+
 // 導出常用的驗證中間件
 export const validateUserCreate = validateRequest(userValidationSchemas.create);
 export const validateUserUpdate = validateRequest(userValidationSchemas.update);
 export const validateUserPasswordUpdate = validateRequest(userValidationSchemas.updatePassword);
+
+// 部門驗證中間件
+export const validateDepartmentCreate = validateRequest(departmentValidationSchemas.create);
+export const validateDepartmentUpdate = validateRequest(departmentValidationSchemas.update);
+export const validateDepartmentMove = validateRequest(departmentValidationSchemas.move);
+export const validateAssignUser = validateRequest(departmentValidationSchemas.assignUser);
+export const validateBatchAssignUsers = validateRequest(departmentValidationSchemas.batchAssignUsers);
+export const validateSetManager = validateRequest(departmentValidationSchemas.setManager);

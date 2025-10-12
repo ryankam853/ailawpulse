@@ -8,8 +8,8 @@ import {
   approveOperationalFundExpense,
   getOperationalFundExpenseStats
 } from '../controllers/operationalFundExpenseController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { validateRequest, validateParams, validateQuery, operationalFundExpenseValidationSchemas, commonValidationSchemas } from '../middlewares/validation';
 import { LogAction, LogModule } from '@prisma/client';
 

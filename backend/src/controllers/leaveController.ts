@@ -7,7 +7,7 @@ import { prisma } from '../utils/prisma';
 import { logger } from '../utils/logger';
 import { createActivityLog } from '../utils/activityLogger';
 import { LogAction, LogModule } from '@prisma/client';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest } from '../middlewares/auth';
 
 
 

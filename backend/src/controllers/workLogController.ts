@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest } from '../middlewares/auth';
 import { Role } from '@prisma/client';
 import { logger } from '../utils/logger';
 import { PDFService } from '../services/pdfService';

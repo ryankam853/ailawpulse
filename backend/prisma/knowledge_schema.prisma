@@ -1,3 +1,6 @@
+// [ARCHIVED] 知識管理補充 Schema（請勿直接啟用，必要模型應合併至主 schema.prisma）
+// 此檔僅作為參考，避免與主 Schema 重複導致生成衝突。
+// 如需啟用其中模型，請依規範增量遷移並更新主 schema。
 // 知識管理系統 - 知識分類表
 model KnowledgeCategory {
   id          String   @id @default(uuid())

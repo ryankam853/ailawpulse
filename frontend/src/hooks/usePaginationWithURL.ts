@@ -76,7 +76,8 @@ export const usePaginationWithURL = (options: UsePaginationWithURLOptions = {}) 
     setPagination(prev => ({
       ...prev,
       current: page,
-      pageSize: pageSize
+      pageSize: pageSize,
+      total: prev.total // 保持 total 值不變
     }));
   }, [searchParams, defaultPage, defaultPageSize]);
 

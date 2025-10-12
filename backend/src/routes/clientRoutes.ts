@@ -12,8 +12,8 @@ import {
   uploadWechatQrCode,
   deleteWechatQrCode
 } from '../controllers/clientController';
-import { authenticateToken } from '../middleware/auth';
-import { logActivity } from '../middleware/activityLogMiddleware';
+import { authenticateToken } from '../middlewares/auth';
+import { logActivity } from '../middlewares/activityLogMiddleware';
 import { LogAction, LogModule } from '@prisma/client';
 
 // 配置 multer 中間件

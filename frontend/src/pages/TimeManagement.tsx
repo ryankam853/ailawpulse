@@ -286,7 +286,8 @@ const TimeManagement: React.FC = () => {
   const fetchUsers = async () => {
     try {
       const response = await api.getUsers();
-      setUsers(response.users || []);
+      const payload: any = (response as any)?.data?.users || (response as any)?.users || (Array.isArray(response) ? response : []);
+      setUsers(payload);
     } catch (error) {
       console.error('獲取用戶列表失敗:', error);
     }
@@ -296,7 +297,8 @@ const TimeManagement: React.FC = () => {
   const fetchCases = async () => {
     try {
       const response = await api.getCases();
-      setCases(response.cases || []);
+      const payload: any = (response as any)?.data?.cases || (response as any)?.cases || (Array.isArray(response) ? response : []);
+      setCases(payload);
     } catch (error) {
       console.error('獲取案件列表失敗:', error);
     }

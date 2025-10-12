@@ -1,3 +1,17 @@
+export type Role = 'ADMIN' | 'LAWYER' | 'STAFF';
+
+export interface UserDto {
+  id: string;
+  username: string;
+  name: string;
+  email: string | null;
+  role: Role;
+  isLawyer: boolean;
+  lawyerId: string | null;
+  createdAt: string; // ISO string when received via HTTP
+  updatedAt: string;
+}
+
 // 統一的 API 響應格式
 export interface ApiResponse<T = any> {
   success: boolean;

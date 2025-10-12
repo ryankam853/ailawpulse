@@ -54,7 +54,7 @@ export class ClientService implements IClientService {
         wechatId: data.wechatId,
         wechatQrCode: data.wechatQrCode,
         idNumber: data.idNumber,
-        birthDate: data.birthDate,
+        birthDate: data.birthDate ? new Date(data.birthDate + 'T00:00:00.000Z') : null,
         source: data.source
       };
 
@@ -142,7 +142,7 @@ export class ClientService implements IClientService {
       if (data.wechatId !== undefined) updateData.wechatId = data.wechatId;
       if (data.wechatQrCode !== undefined) updateData.wechatQrCode = data.wechatQrCode;
       if (data.idNumber !== undefined) updateData.idNumber = data.idNumber;
-      if (data.birthDate !== undefined) updateData.birthDate = data.birthDate;
+      if (data.birthDate !== undefined) updateData.birthDate = data.birthDate ? new Date(data.birthDate + 'T00:00:00.000Z') : null;
       if (data.source !== undefined) updateData.source = data.source;
       if (data.memberNumber !== undefined) updateData.memberNumber = data.memberNumber;
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as systemPerformanceController from '../controllers/systemPerformanceController';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken } from '../middlewares/auth';
 import { validateRequest } from '../middlewares/validation';
 import { z } from 'zod';
 import { AlertType, AlertLevel } from '../services/alertService';

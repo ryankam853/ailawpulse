@@ -3,7 +3,10 @@ import { Table, Button, Modal, Form, Input, Select, message, AutoComplete, Space
 import { EditOutlined, DeleteOutlined, SearchOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import api from '../services/api';
 import type { Client } from '../types/index';
-import type { CaseData, User } from '../types';
+import type { CaseData } from '../types';
+import type { components } from '../types/api';
+type ApiUser = components['schemas']['User'];
+type ApiCase = components['schemas']['Case'];
 import styled from 'styled-components';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { formatDate } from '../utils/dateUtils';
@@ -17,6 +20,7 @@ import DynamicSelect from '../components/DynamicSelect';
 import { SidebarNavigation } from '../components/SidebarNavigation/SidebarNavigation';
 import { navigationModules, navigationCategories } from '../components/SidebarNavigation/navigationConfig';
 import { useAuth } from '../contexts/AuthContext';
+import { ActionButtons, CommonActions } from '../components/common/ActionButtons';
 
 const { Option } = Select;
 
@@ -143,7 +147,7 @@ const CaseManagement = () => {
   
   const [cases, setCases] = useState<CaseData[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
-  const [lawyers, setLawyers] = useState<User[]>([]);
+  const [lawyers, setLawyers] = useState<ApiUser[]>([]);
 
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
@@ -151,7 +155,7 @@ const CaseManagement = () => {
   const [form] = Form.useForm();
   const [deleteForm] = Form.useForm();
   const [editingCase, setEditingCase] = useState<CaseData | null>(null);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<Partial<ApiUser> & Record<string, any> | null>(null);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [conflictWarning, setConflictWarning] = useState<{
@@ -243,6 +247,46 @@ const CaseManagement = () => {
     }
   };
 
+  // 將 API 回傳正規化為頁面使用的 CaseData
+  const toCaseData = useCallback((c: any): CaseData => {
+    const apiCase = c as Partial<ApiCase>;
+    const name = (c?.name ?? apiCase.title) as string;
+    return {
+      id: String(c?.id ?? ''),
+      name: name || '',
+      caseNumber: String(c?.caseNumber ?? ''),
+      fileNumber: String(c?.fileNumber ?? ''),
+      type: String(c?.type ?? apiCase.type ?? ''),
+      status: String(c?.status ?? apiCase.status ?? ''),
+      priority: String(c?.priority ?? ''),
+      source: String(c?.source ?? ''),
+      description: c?.description ?? (apiCase.description as any),
+      startDate: String(c?.startDate ?? apiCase.filingDate ?? ''),
+      expectedEndDate: c?.expectedEndDate ?? undefined,
+      actualEndDate: c?.actualEndDate ?? undefined,
+      lawyerId: String(c?.lawyerId ?? apiCase.assignedToId ?? ''),
+      clientId: String(c?.clientId ?? apiCase.clientId ?? ''),
+      opposingParty: c?.opposingParty,
+      isOpposingPartyExistingClient: c?.isOpposingPartyExistingClient,
+      opposingPartyClientId: c?.opposingPartyClientId,
+      client: c?.client,
+      lawyer: c?.lawyer,
+      intermediary: c?.intermediary,
+      coLawyers: c?.coLawyers,
+      coLawyerIds: c?.coLawyerIds,
+      externalLawyers: c?.externalLawyers,
+      court: c?.court ?? (apiCase.courtName as any),
+      judge: c?.judge,
+      totalFee: c?.totalFee,
+      paidAmount: c?.paidAmount,
+      createdAt: c?.createdAt ?? (apiCase.createdAt as any),
+      updatedAt: c?.updatedAt ?? (apiCase.updatedAt as any),
+      createdBy: c?.createdBy,
+      updatedBy: c?.updatedBy,
+      _count: c?._count,
+    };
+  }, []);
+
   const fetchCases = async () => {
     try {
       setLoading(true);
@@ -259,14 +303,14 @@ const CaseManagement = () => {
       const responseData = response.data || response;
       
       if (responseData && responseData.cases && Array.isArray(responseData.cases)) {
-        setCases(responseData.cases);
+        setCases((responseData.cases as any[]).map(toCaseData));
         setPagination(prev => ({
           ...prev,
           total: responseData.total || 0
         }));
       } else if (responseData && Array.isArray(responseData)) {
         // 如果是簡單數組格式
-        setCases(responseData);
+        setCases((responseData as any[]).map(toCaseData));
         setPagination(prev => ({
           ...prev,
           total: responseData.length
@@ -390,9 +434,10 @@ const CaseManagement = () => {
     }
   };
 
-  const lawyerOptions = lawyers.map(lawyer => ({
-    value: lawyer.name,
-    label: lawyer.name,
+  const getUserDisplayName = (u: Partial<ApiUser> & Record<string, any>) => String((u as any)?.name || (u as any)?.username || '');
+  const lawyerOptions = lawyers.map((lawyer: any) => ({
+    value: lawyer?.id || lawyer?.username || getUserDisplayName(lawyer),
+    label: getUserDisplayName(lawyer),
   }));
 
   const handleModalOk = async () => {
@@ -423,15 +468,26 @@ const CaseManagement = () => {
       console.log('發送到後端的資料:', caseData);
       
       if (editingCase) {
-        await api.updateCase(editingCase.id, caseData);
+        const resp = await api.updateCase(editingCase.id, caseData);
+        const payload: any = (resp as any)?.data?.case || (resp as any)?.data || resp;
+        if (payload) {
+          const updated = toCaseData(payload);
+          setCases(prev => prev.map(c => (c.id === updated.id ? updated : c)));
+        }
         message.success('案件更新成功');
       } else {
-        await api.createCase(caseData);
+        const resp = await api.createCase(caseData);
+        const payload: any = (resp as any)?.data?.case || (resp as any)?.data || resp;
+        if (payload) {
+          const created = toCaseData(payload);
+          setCases(prev => [created, ...prev]);
+        }
         message.success('案件建立成功');
       }
       
       setIsModalVisible(false);
       setEditingCase(null);
+      // 最終仍刷新列表以確保與服務端一致
       fetchCases();
     } catch (error) {
       console.error('表單提交失敗:', error);
@@ -852,30 +908,14 @@ const CaseManagement = () => {
       width: 200,
       fixed: 'right' as const,
       render: (text: any, record: CaseData) => (
-        <Space size="small">
-          <Button
-            type="link"
-            size="small"
-            onClick={() => navigate(`/cases/${record.id}`)}
-          >
-            查看
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            onClick={() => handleEdit(record)}
-          >
-            編輯
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            danger
-            onClick={() => handleDelete(record.id)}
-          >
-            刪除
-          </Button>
-        </Space>
+        <ActionButtons
+          size="small"
+          actions={[
+            CommonActions.View(() => navigate(`/cases/${record.id}`)),
+            CommonActions.Edit(() => handleEdit(record)),
+            CommonActions.Delete(() => handleDelete(record.id), false, `確定要刪除案件「${record.name}」嗎？`)
+          ]}
+        />
       )
     }
   ], [handleViewClientInfo, clientLoading, handleEdit, handleDelete, navigate]);
@@ -1131,9 +1171,9 @@ const CaseManagement = () => {
                 return false;
               }}
             >
-              {(Array.isArray(lawyers) ? lawyers : []).map(lawyer => (
-                <Option key={lawyer.id} value={lawyer.id} label={lawyer.name}>
-                  {lawyer.name}
+              {(Array.isArray(lawyers) ? lawyers : []).map((lawyer: any) => (
+                <Option key={lawyer.id || lawyer.username} value={lawyer.id || lawyer.username} label={getUserDisplayName(lawyer)}>
+                  {getUserDisplayName(lawyer)}
                 </Option>
               ))}
             </Select>
@@ -1221,10 +1261,10 @@ const CaseManagement = () => {
               }}
             >
               {lawyers
-                .filter(lawyer => lawyer.id !== form.getFieldValue('lawyerId'))
-                .map(lawyer => (
-                  <Option key={lawyer.id} value={lawyer.id} label={lawyer.name}>
-                    {lawyer.name}
+                .filter((lawyer: any) => (lawyer.id || lawyer.username) !== form.getFieldValue('lawyerId'))
+                .map((lawyer: any) => (
+                  <Option key={lawyer.id || lawyer.username} value={lawyer.id || lawyer.username} label={getUserDisplayName(lawyer)}>
+                    {getUserDisplayName(lawyer)}
                   </Option>
                 ))}
             </Select>
@@ -1294,9 +1334,10 @@ const CaseManagement = () => {
       return false;
     }
     
-    const userRole = currentUser.role;
-    if (currentUser.isLawyer || userRole === 'ADMIN') {
-      console.log(`當前用戶是${currentUser.isLawyer ? '律師' : '管理員'}`);
+    const userRole = (currentUser as any).role;
+    const isLawyer = Boolean((currentUser as any).isLawyer);
+    if (isLawyer || userRole === 'ADMIN') {
+      console.log(`當前用戶是${isLawyer ? '律師' : '管理員'}`);
       return true;
     } else {
       console.log(`當前用戶不是律師或管理員，角色為: ${userRole}`);

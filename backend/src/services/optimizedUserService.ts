@@ -29,6 +29,10 @@ type PaginatedUserResponse = {
   totalPages: number;
 };
 
+/**
+ * DEPRECATED: 請優先使用 userService。
+ * 如需保留性能分析或緩存實驗功能，請將差異合併到 userService 並移除此檔。
+ */
 export class OptimizedUserService {
   private prisma: PrismaClient;
   private cache: ICacheService;

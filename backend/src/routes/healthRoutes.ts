@@ -8,7 +8,7 @@ import {
   dependenciesHealth,
   systemResources
 } from '../controllers/healthController';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken } from '../middlewares/auth';
 import { performanceMonitoringMiddleware } from '../services/performanceService';
 
 const router = Router();
